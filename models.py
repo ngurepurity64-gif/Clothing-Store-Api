@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Numeric, Date, ForeignKey
+from sqlalchemy import Column, Integer, String, Numeric, Date, ForeignKey, Identity
 from sqlalchemy.orm import declarative_base, relationship
 
 
@@ -10,25 +10,25 @@ Base = declarative_base()
 class Clothes(Base):
     __tablename__ = "clothes"
 
-    clothing_id = Column(Integer, primary_key=True)
-    name = Column(String)
-    brand = Column(String)
-    color = Column(String)
-    size = Column(String)
-    quantity = Column(Integer)
-    price = Column(Numeric(10, 2))
-    image_url = Column(String, nullable=True)
+    clothing_id = Column(Integer, Identity(always=True), primary_key=True)
+    name = Column(String(50), nullable=False)
+    brand = Column(String(50), nullable=True)
+    color = Column(String(30), nullable=True)
+    size = Column(String(10), nullable=True)
+    quantity = Column(Integer, nullable=False)
+    price = Column(Numeric(10, 2), nullable=False)
+    image_url = Column(String(255), nullable=True)
 
     # Relationship with order items
     order_items = relationship("OrderItems", back_populates="clothing")
 
-#customer table
+# Customer table
 class Customers(Base):
     __tablename__ = "customers"
 
-    customer_id = Column(Integer, primary_key=True)
-    name = Column(String)
-    phone = Column(String)
+    customer_id = Column(Integer, Identity(always=True), primary_key=True)
+    name = Column(String(100), nullable=False)
+    phone = Column(String(20), nullable=True)
 
     user_id = Column(
         Integer,
@@ -42,13 +42,19 @@ class Customers(Base):
     # One customer can have many orders
     orders = relationship("Orders", back_populates="customer")
 
+
+
 # Orders table
 class Orders(Base):
     __tablename__ = "orders"
 
-    order_id = Column(Integer, primary_key=True)
-    customer_id = Column(Integer, ForeignKey("customers.customer_id"))
-    order_date = Column(Date)
+    order_id = Column(Integer, Identity(always=True), primary_key=True)
+    customer_id = Column(
+        Integer,
+        ForeignKey("customers.customer_id"),
+        nullable=False
+    )
+    order_date = Column(Date, nullable=False)
 
     # Relationship with customer
     customer = relationship("Customers", back_populates="orders")
@@ -56,16 +62,23 @@ class Orders(Base):
     # One order can have many order items
     items = relationship("OrderItems", back_populates="order")
 
-
 # Order Items table
 class OrderItems(Base):
     __tablename__ = "order_items"
 
-    order_item_id = Column(Integer, primary_key=True)
-    order_id = Column(Integer, ForeignKey("orders.order_id"))
-    clothing_id = Column(Integer, ForeignKey("clothes.clothing_id"))
-    quantity = Column(Integer)
-    unit_price = Column(Numeric(10, 2))
+    order_item_id = Column(Integer, Identity(always=True), primary_key=True)
+    order_id = Column(
+        Integer,
+        ForeignKey("orders.order_id"),
+        nullable=False
+    )
+    clothing_id = Column(
+        Integer,
+        ForeignKey("clothes.clothing_id"),
+        nullable=False
+    )
+    quantity = Column(Integer, nullable=False)
+    unit_price = Column(Numeric(10, 2), nullable=False)
 
     # Relationship with order
     order = relationship("Orders", back_populates="items")
@@ -78,14 +91,15 @@ class OrderItems(Base):
 class Users(Base):
     __tablename__ = "users"
 
-    id = Column(Integer, primary_key=True)
+    id = Column(Integer, Identity(always=True), primary_key=True)
     email = Column(String(255), unique=True, nullable=False)
     hashed_password = Column(String(255), nullable=False)
 
     role = Column(
         String(20),
         nullable=False,
-        default="customer"
+        default="customer",
+        server_default="customer"
     )
 
     customer = relationship(
@@ -99,7 +113,7 @@ class Users(Base):
 class ItemRequests(Base):
     __tablename__ = "item_requests"
 
-    request_id = Column(Integer, primary_key=True, index=True)
+    request_id = Column(Integer, Identity(always=True), primary_key=True)
     customer_name = Column(String(100), nullable=False)
     customer_phone = Column(String(20), nullable=False)
     item_name = Column(String(100), nullable=False)
@@ -108,7 +122,11 @@ class ItemRequests(Base):
     size = Column(String(30), nullable=True)
     quantity = Column(Integer, nullable=False)
     description = Column(String(500), nullable=True)
-    status = Column(String(20), nullable=False, default="Pending")
-    
-    
+    status = Column(
+        String(20),
+        nullable=False,
+        default="Pending",
+        server_default="Pending"
+    )
+
     
