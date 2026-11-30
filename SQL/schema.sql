@@ -61,7 +61,7 @@ CREATE TABLE order_items (
 
 -- 6. ITEM REQUESTS
 CREATE TABLE item_requests (
-    request_id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    request_id SERIAL PRIMARY KEY,
     customer_name VARCHAR(100) NOT NULL,
     customer_phone VARCHAR(20) NOT NULL,
     item_name VARCHAR(100) NOT NULL,
@@ -73,7 +73,7 @@ CREATE TABLE item_requests (
     status VARCHAR(20) NOT NULL DEFAULT 'Pending'
 );
 
--- ==========================================
+-- ================================
 -- TABLE RELATIONSHIPS
 -- ==========================================
 -- One user can have one customer profile.

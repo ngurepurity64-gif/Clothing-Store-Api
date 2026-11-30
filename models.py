@@ -113,7 +113,7 @@ class Users(Base):
 class ItemRequests(Base):
     __tablename__ = "item_requests"
 
-    request_id = Column(Integer, Identity(always=True), primary_key=True)
+    request_id = Column(Integer, primary_key=True, autoincrement=True, index=True)
     customer_name = Column(String(100), nullable=False)
     customer_phone = Column(String(20), nullable=False)
     item_name = Column(String(100), nullable=False)
@@ -128,5 +128,3 @@ class ItemRequests(Base):
         default="Pending",
         server_default="Pending"
     )
-
-    
