@@ -197,3 +197,175 @@ def test_customer_cannot_add_clothes(client):
     )
 
     assert response.status_code == 403
+
+
+def test_customer_cannot_read_another_customers_order(client):
+    # Register two customers
+    client.post(
+        "/register",
+        json={
+            "email": "customer1@example.com",
+            "password": "CustomerPass123!",
+        },
+    )
+
+    client.post(
+        "/register",
+        json={
+            "email": "customer2@example.com",
+            "password": "CustomerPass123!",
+        },
+    )
+
+    # Log in as the first customer
+    login1 = client.post(
+        "/login",
+        data={
+            "username": "customer1@example.com",
+            "password": "CustomerPass123!",
+        },
+    )
+    headers1 = {
+        "Authorization": f"Bearer {login1.json()['access_token']}"
+    }
+
+    # Log in as the second customer
+    login2 = client.post(
+        "/login",
+        data={
+            "username": "customer2@example.com",
+            "password": "CustomerPass123!",
+        },
+    )
+    headers2 = {
+        "Authorization": f"Bearer {login2.json()['access_token']}"
+    }
+
+    # Create a customer profile for each user
+    profile1 = client.post(
+        "/customers",
+        headers=headers1,
+        json={"name": "Customer One", "phone": "0711111111"},
+    )
+    assert profile1.status_code == 201
+
+    profile2 = client.post(
+        "/customers",
+        headers=headers2,
+        json={"name": "Customer Two", "phone": "0722222222"},
+    )
+    assert profile2.status_code == 201
+
+    # Second customer creates an order
+    order_response = client.post(
+        "/orders",
+        headers=headers2,
+        json={"order_date": "2026-11-30"},
+    )
+    assert order_response.status_code == 201
+
+    order_id = order_response.json()["order_id"]
+
+    # First customer tries to read the second customer's order
+    response = client.get(
+        f"/orders/{order_id}",
+        headers=headers1,
+    )
+
+    assert response.status_code == 403
+
+def test_admin_can_change_item_request_status(client):
+    # Create an item request
+    request_response = client.post(
+        "/item-requests",
+        json={
+            "customer_name": "Test Customer",
+            "customer_phone": "0712345678",
+            "item_name": "Custom Jacket",
+            "brand": "PURE STYLE",
+            "color": "Black",
+            "size": "M",
+            "quantity": 1,
+            "description": "Test request",
+        },
+    )
+    assert request_response.status_code == 201
+
+    request_id = request_response.json()["request_id"]
+
+    # Get administrator login details
+    headers = get_admin_auth_headers(client)
+
+    # Administrator accepts the request
+    response = client.patch(
+        f"/item-requests/{request_id}",
+        headers=headers,
+        json={"status": "Accepted"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "Accepted"
+
+
+def test_user_cannot_register_as_admin(client):
+    response = client.post(
+        "/register",
+        json={
+            "email": "fakeadmin@example.com",
+            "password": "AdminPass123!",
+            "role": "admin",
+        },
+    )
+
+    assert response.status_code == 201
+    assert response.json()["role"] == "customer"
+
+
+def test_customer_cannot_change_item_request_status(client):
+    # Create an item request
+    request_response = client.post(
+        "/item-requests",
+        json={
+            "customer_name": "Test Customer",
+            "customer_phone": "0712345678",
+            "item_name": "Custom Denim Jacket",
+            "brand": "PURE STYLE",
+            "color": "Black",
+            "size": "Large",
+            "quantity": 1,
+        },
+    )
+    assert request_response.status_code == 201
+
+    request_id = request_response.json()["request_id"]
+
+    # Register a normal customer
+    client.post(
+        "/register",
+        json={
+            "email": "statuscustomer@example.com",
+            "password": "CustomerPass123!",
+        },
+    )
+
+    # Log in as the customer
+    login = client.post(
+        "/login",
+        data={
+            "username": "statuscustomer@example.com",
+            "password": "CustomerPass123!",
+        },
+    )
+
+    headers = {
+        "Authorization": f"Bearer {login.json()['access_token']}"
+    }
+
+    # Customer attempts to change the request status
+    response = client.patch(
+        f"/item-requests/{request_id}",
+        headers=headers,
+        json={"status": "Rejected"},
+    )
+
+    assert response.status_code == 403
