@@ -2,7 +2,7 @@
 from datetime import date
 from decimal import Decimal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, AliasPath, Field
 
 
 # =========================
@@ -47,8 +47,10 @@ class CustomerResponse(BaseModel):
     customer_id: int
     name: str
     phone: str
-
-
+    email: str | None = Field(
+        default=None,
+        validation_alias=AliasPath("user", "email")
+    )
 # =========================
 # ORDERS
 # =========================
