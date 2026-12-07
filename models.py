@@ -55,7 +55,12 @@ class Orders(Base):
         nullable=False
     )
     order_date = Column(Date, nullable=False)
-
+    status = Column(
+        String(20),
+        nullable=False,
+        default="Pending",
+        server_default="Pending"
+    )
     # Relationship with customer
     customer = relationship("Customers", back_populates="orders")
 
