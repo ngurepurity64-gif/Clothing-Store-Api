@@ -1,4 +1,3 @@
-
 import {
   Link,
   Routes,
@@ -44,16 +43,16 @@ async function apiRequest(url, options = {}) {
   });
 
   const data = await response.json().catch(() => ({}));
-if (!response.ok) {
-  const errorDetail = data.detail || data.message || "Something went wrong.";
+  if (!response.ok) {
+    const errorDetail = data.detail || data.message || "Something went wrong.";
 
-  const errorMessage =
-    typeof errorDetail === "object"
-      ? JSON.stringify(errorDetail)
-      : errorDetail;
+    const errorMessage =
+      typeof errorDetail === "object"
+        ? JSON.stringify(errorDetail)
+        : errorDetail;
 
-  throw new Error(errorMessage);
-}
+    throw new Error(errorMessage);
+  }
 
   return data;
 }
@@ -144,16 +143,16 @@ function App() {
       setMessage(`Unable to load management data: ${error.message}`);
     }
   }
-async function loadCustomerOrders() {
-  if (!isCustomer) return;
+  async function loadCustomerOrders() {
+    if (!isCustomer) return;
 
-  try {
-    const data = await apiRequest(`${API_BASE_URL}/orders`);
-    setOrders(Array.isArray(data) ? data : []);
-  } catch (error) {
-    setMessage(`Unable to load your orders: ${error.message}`);
+    try {
+      const data = await apiRequest(`${API_BASE_URL}/orders`);
+      setOrders(Array.isArray(data) ? data : []);
+    } catch (error) {
+      setMessage(`Unable to load your orders: ${error.message}`);
+    }
   }
-}
   useEffect(() => {
     loadClothes();
     loadCurrentUser();
@@ -164,8 +163,8 @@ async function loadCustomerOrders() {
   }, [isAdmin]);
 
   useEffect(() => {
-  if (isCustomer) loadCustomerOrders();
-}, [isCustomer]);
+    if (isCustomer) loadCustomerOrders();
+  }, [isCustomer]);
 
   async function handleLogin(event) {
     event.preventDefault();
@@ -245,52 +244,49 @@ async function loadCustomerOrders() {
     }
 
     const quantity = Number(
-      window.prompt("How many items would you like to order?", "1")
+      window.prompt("How many items would you like to order?", "1"),
     );
 
     if (!Number.isInteger(quantity) || quantity < 1) return;
 
     try {
       let customer;
-try {
-  customer = await apiRequest(`${API_BASE_URL}/customers/me`);
-} catch (error) {
-  if (error.message !== "Customer profile not found") {
-    throw error;
-  }
-
-  const name = window.prompt("Enter your full name:");
-  const phone = window.prompt("Enter your phone number:");
-
-  if (!name || !phone) return;
-
-  customer = await apiRequest(`${API_BASE_URL}/customers`, {
-    method: "POST",
-    body: JSON.stringify({ name, phone }),
-  });
-}
-const order = await apiRequest(`${API_BASE_URL}/orders`, {
-  method: "POST",
-  body: JSON.stringify({
-    customer_id: customer.customer_id,
-    order_date: new Date().toISOString().split("T")[0],
-  }),
-});
-     
-      await apiRequest(
-        `${API_BASE_URL}/orders/${order.order_id}/items`,
-        {
-          method: "POST",
-          body: JSON.stringify({
-            clothing_id: clothingId,
-            quantity,
-          }),
+      try {
+        customer = await apiRequest(`${API_BASE_URL}/customers/me`);
+      } catch (error) {
+        if (error.message !== "Customer profile not found") {
+          throw error;
         }
-      );
 
+        const name = window.prompt("Enter your full name:");
+        const phone = window.prompt("Enter your phone number:");
+
+        if (!name || !phone) return;
+
+        customer = await apiRequest(`${API_BASE_URL}/customers`, {
+          method: "POST",
+          body: JSON.stringify({ name, phone }),
+        });
+      }
+      const order = await apiRequest(`${API_BASE_URL}/orders`, {
+        method: "POST",
+        body: JSON.stringify({
+          customer_id: customer.customer_id,
+          order_date: new Date().toISOString().split("T")[0],
+        }),
+      });
+
+      await apiRequest(`${API_BASE_URL}/orders/${order.order_id}/items`, {
+        method: "POST",
+        body: JSON.stringify({
+          clothing_id: clothingId,
+          quantity,
+        }),
+      });
       setMessage("Your order has been placed successfully!");
-      await loadClothes();
 
+      await loadClothes();
+      await loadCustomerOrders();
     } catch (error) {
       setMessage(`Order failed: ${error.message}`);
     }
@@ -321,7 +317,6 @@ const order = await apiRequest(`${API_BASE_URL}/orders`, {
       });
 
       await loadClothes();
-
     } catch (error) {
       setMessage(error.message);
     }
@@ -349,7 +344,6 @@ const order = await apiRequest(`${API_BASE_URL}/orders`, {
         quantity: 1,
         description: "",
       });
-
     } catch (error) {
       setMessage(error.message);
     }
@@ -364,7 +358,6 @@ const order = await apiRequest(`${API_BASE_URL}/orders`, {
 
       await loadAdminData();
       setMessage("Request status updated.");
-
     } catch (error) {
       setMessage(error.message);
     }
@@ -372,7 +365,6 @@ const order = await apiRequest(`${API_BASE_URL}/orders`, {
 
   return (
     <div className="store">
-
       <div className="announcement-bar">
         <div className="announcement-track">
           <span>
@@ -407,7 +399,6 @@ const order = await apiRequest(`${API_BASE_URL}/orders`, {
 
       <main>
         <Routes>
-
           <Route path="/" element={<Home />} />
 
           <Route
@@ -465,7 +456,6 @@ const order = await apiRequest(`${API_BASE_URL}/orders`, {
               />
             }
           />
-
         </Routes>
       </main>
 
@@ -480,7 +470,6 @@ const order = await apiRequest(`${API_BASE_URL}/orders`, {
           © {new Date().getFullYear()} PURE STYLE. All rights reserved.
         </small>
       </footer>
-
     </div>
   );
 }
