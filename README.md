@@ -916,6 +916,15 @@ Payment Method: Cash on Delivery
 Payment Status: Unpaid
 ```
 
+### Payment Confirmation Tracking
+
+When an administrator marks an order as Paid, the system automatically records the payment confirmation date and time.
+
+- Payment confirmation timestamps are stored in the database.
+- Administrators can view the confirmation date and time in the Manage Orders dashboard.
+- Customers can view their payment confirmation details in their account order history.
+- Timestamps are displayed using the Africa/Nairobi timezone.
+
 ### Customer Experience
 
 Customers can:
@@ -1123,7 +1132,24 @@ The deployed application follows this communication flow:
 
 ---
 
-## 18. Version Control and GitHub
+## 18. Contact and Social Media
+
+PURE STYLE provides social media links to make it easier for customers and visitors to connect with the store.
+
+The website footer includes the following contact and social media channels:
+
+- **WhatsApp:** [Chat with PURE STYLE](https://wa.me/254748588451)
+- **X (Twitter):** [@RITAlove](https://x.com/RITAlove)
+- **Instagram:** [@RITAlove](https://instagram.com/RITAlove)
+- **TikTok:** [@RITAlove](https://www.tiktok.com/@RITAlove)
+
+These links provide channels through which customers can reach out and follow store updates.
+
+_Note: Social media profile links are showcase links and depend on the corresponding profiles being available._
+
+---
+
+## 19. Version Control and GitHub
 
 Git was used throughout development to track changes and maintain the project history.
 
@@ -1169,7 +1195,7 @@ The project uses commits to track development progress and changes to the fronte
 
 ---
 
-## 19. Environment Variables and Project Security
+## 20. Environment Variables and Project Security
 
 The project uses environment variables to keep sensitive configuration separate from application source code.
 
@@ -1192,7 +1218,7 @@ The repository includes `.env.example` to show the required configuration variab
 
 ---
 
-## 20. Troubleshooting
+## 21. Troubleshooting
 
 ### 1. npm is not recognized
 
@@ -1328,7 +1354,7 @@ Review the terminal output for syntax errors, missing packages, or other build p
 
 ---
 
-## 21. Future Improvements
+## 22. Future Improvements
 
 Possible future enhancements include:
 
@@ -1345,7 +1371,7 @@ These are potential future enhancements and are not represented as completed fea
 
 ---
 
-## 22. Conclusion
+## 23. Conclusion
 
 PURE STYLE demonstrates the development of a full-stack web application using modern frontend technologies, Python, FastAPI, SQLAlchemy, and PostgreSQL.
 
