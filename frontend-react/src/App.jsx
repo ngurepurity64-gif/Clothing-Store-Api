@@ -268,10 +268,16 @@ function App() {
           body: JSON.stringify({ name, phone }),
         });
       }
+      if (
+        !window.confirm(
+          "Payment method: Cash on Delivery.\n\nYou will pay when your order is delivered. Would you like to continue?",
+        )
+      ) {
+        return;
+      }
       const order = await apiRequest(`${API_BASE_URL}/orders`, {
         method: "POST",
         body: JSON.stringify({
-          customer_id: customer.customer_id,
           order_date: new Date().toISOString().split("T")[0],
         }),
       });
@@ -283,7 +289,9 @@ function App() {
           quantity,
         }),
       });
-      setMessage("Your order has been placed successfully!");
+      setMessage(
+        `Order #${order.order_id} placed successfully! Payment: Cash on Delivery. Please pay when your order is delivered.`,
+      );
 
       await loadClothes();
       await loadCustomerOrders();
@@ -360,6 +368,20 @@ function App() {
       setMessage("Request status updated.");
     } catch (error) {
       setMessage(error.message);
+    }
+  }
+
+  async function handleMarkOrderPaid(orderId) {
+    try {
+      await apiRequest(`${API_BASE_URL}/orders/${orderId}/payment`, {
+        method: "PATCH",
+      });
+
+      await loadAdminData();
+
+      setMessage(`Order #${orderId} has been marked as paid.`);
+    } catch (error) {
+      setMessage(`Unable to update payment: ${error.message}`);
     }
   }
 
@@ -453,6 +475,7 @@ function App() {
                 customers={customers}
                 orders={orders}
                 clothes={clothes}
+                handleMarkOrderPaid={handleMarkOrderPaid}
               />
             }
           />

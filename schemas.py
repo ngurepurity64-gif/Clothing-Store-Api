@@ -79,8 +79,10 @@ class OrderResponse(BaseModel):
     order_id: int
     customer_id: int
     order_date: date
+    status: str
+    payment_method: str
+    payment_status: str
     items: list[OrderItemResponse]
-
 
 # =========================
 # USERS

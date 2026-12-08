@@ -9,6 +9,7 @@ function Admin({
   customers,
   orders,
   clothes,
+  handleMarkOrderPaid,
 }) {
   if (!isAdmin) {
     return (
@@ -136,62 +137,87 @@ function Admin({
           </table>
         </div>
       </section>
-
-      {/* Manage Orders */}
       
-{/* Manage Orders */}
-<section className="admin-section" id="manage-orders">
-  <div className="section-heading">
-    <span className="eyebrow">STORE ACTIVITY</span>
-    <h2>Manage Orders</h2>
-  </div>
+      {/* Manage Orders */}
+      <section className="admin-section" id="manage-orders">
+        <div className="section-heading">
+          <span className="eyebrow">STORE ACTIVITY</span>
+          <h2>Manage Orders</h2>
+        </div>
 
-  <div className="table-container">
-    <table>
-      <thead>
-        <tr>
-          <th>Order ID</th>
-          <th>Customer</th>
-          <th>Email</th>
-          <th>Order Date</th>
-          <th>Items</th>
-        </tr>
-      </thead>
+        <div className="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Order ID</th>
+                <th>Customer</th>
+                <th>Email</th>
+                <th>Order Date</th>
+                <th>Items</th>
+                <th>Payment Method</th>
+                <th>Payment Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
 
-      <tbody>
-        {orders.map((order) => {
-          const customer = customers.find(
-            (item) => item.customer_id === order.customer_id
-          );
+            <tbody>
+              {orders.map((order) => {
+                const customer = customers.find(
+                  (item) => item.customer_id === order.customer_id
+                );
 
-          return (
-            <tr key={order.order_id}>
-              <td>#{order.order_id}</td>
-              <td>{customer?.name || "Customer not found"}</td>
-              <td>{customer?.email || "—"}</td>
-              <td>{order.order_date}</td>
-              <td>
-              {order.items?.map((item) => {
-  const clothing = clothes.find(
-    (product) =>
-      (product.clothing_id ?? product.id) === item.clothing_id
-  );
+                return (
+                  <tr key={order.order_id}>
+                    <td>#{order.order_id}</td>
+                    <td>{customer?.name || "Customer not found"}</td>
+                    <td>{customer?.email || "—"}</td>
+                    <td>{order.order_date}</td>
 
-  return (
-    <div key={item.order_item_id}>
-      {clothing?.name || `Clothing #${item.clothing_id}`} × {item.quantity}
-    </div>
-  );
-})}
-              
-              </td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
-  </div>
-</section>
+                    <td>
+                      {order.items?.map((item) => {
+                        const clothing = clothes.find(
+                          (product) =>
+                            (product.clothing_id ?? product.id) ===
+                            item.clothing_id
+                        );
+
+                        return (
+                          <div key={item.order_item_id}>
+                            {clothing?.name ||
+                              `Clothing #${item.clothing_id}`}{" "}
+                            × {item.quantity}
+                          </div>
+                        );
+                      })}
+                    </td>
+
+                    <td>{order.payment_method || "—"}</td>
+
+                    <td>{order.payment_status || "Unpaid"}</td>
+
+                    <td>
+                      {order.payment_status === "Paid" ? (
+                        <span>Paid</span>
+                      ) : (
+                        <button
+                          className="form-button"
+                          type="button"
+                          onClick={() =>
+                            handleMarkOrderPaid(order.order_id)
+                          }
+                        >
+                          Mark as Paid
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
 
       
     </>

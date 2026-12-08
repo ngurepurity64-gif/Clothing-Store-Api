@@ -1,173 +1,407 @@
 # PURE STYLE – Clothing Store API
 
+A full-stack clothing store application built with **Python, FastAPI, PostgreSQL, HTML, CSS, JavaScript, and React**. The project demonstrates database design, REST API development, authentication, role-based authorization, inventory management, order processing, automated testing, and deployment.
+
+---
+
 ## 1. Live Project Links
 
-- **Live Website:** https://pure-style-clothing-store.netlify.app/
-- **Live API:** https://pure-style-api.onrender.com
-- **API Documentation (Swagger UI):** https://pure-style-api.onrender.com/docs
-- **GitHub Repository:** https://github.com/ngurepurity64-gif/Clothing-Store-API
+| Resource                      | Link                                                    |
+| ----------------------------- | ------------------------------------------------------- |
+| Live Website                  | https://clothing-store-api-zpf1.netlify.app/            |
+| Backend API                   | https://pure-style-api-core.onrender.com                |
+| Interactive API Documentation | https://pure-style-api-core.onrender.com/docs           |
+| GitHub Repository             | https://github.com/ngurepurity64-gif/Clothing-Store-API |
 
 ---
 
 ## 2. Project Overview
 
-PURE STYLE is a clothing store web application developed to manage clothing inventory and provide an online platform for displaying clothing products.
+PURE STYLE is a full-stack clothing store application developed to manage clothing inventory and provide customers with an online shopping experience.
 
-The project consists of a frontend developed using HTML, CSS and JavaScript, and a backend developed using Python and FastAPI. The backend communicates with a PostgreSQL database to store and manage application data.
+The application allows customers to create accounts, authenticate themselves, browse available clothing, place orders, submit special clothing requests, and view their account information.
 
-The frontend retrieves clothing records from the backend API using JavaScript Fetch API. The application is deployed online, with the frontend hosted on Netlify, the backend hosted on Render, and the database hosted on Neon PostgreSQL.
+Administrators have access to management features that allow them to add clothing items, view customer information, manage orders, update special item requests, and manage order payment statuses.
 
-## The project also includes a separate React frontend developed using React and Vite. This frontend provides an alternative implementation of the storefront and connects to the same FastAPI backend to retrieve clothing inventory and support application features.
+The project was developed using a client-server architecture consisting of three main layers:
+
+1. **Frontend:** Provides the user interface through which customers and administrators interact with the application.
+2. **Backend:** Handles API requests, business logic, authentication, authorization, validation, and database operations.
+3. **Database:** Stores application information, including users, clothing inventory, customers, orders, order items, and special item requests.
+
+The application has two frontend implementations:
+
+- An original frontend developed using HTML, CSS, and JavaScript.
+- A separate React frontend developed using React and Vite.
+
+Both frontend implementations communicate with the FastAPI backend rather than connecting directly to the database.
 
 ### Application Architecture
 
-PURE STYLE follows a client-server architecture.
+```text
+                 CUSTOMERS / ADMINISTRATORS
+                            |
+                            |
+                 FRONTEND APPLICATIONS
+                    /             \
+                   /               \
+          HTML/CSS/JavaScript     React + Vite
+                   \               /
+                    \             /
+                     HTTP Requests
+                            |
+                            |
+                     FASTAPI BACKEND
+                            |
+                -------------------------
+                |           |           |
+           Authentication  Business   Validation
+                           Logic
+                |           |           |
+                -------------------------
+                            |
+                       SQLAlchemy
+                            |
+                            |
+                    POSTGRESQL DATABASE
+                         (NEON)
+```
 
-The application is organized into three main layers:
-
-1. **Frontend layer:** The original HTML, CSS and JavaScript frontend and the alternative React frontend provide the user interface and communicate with the backend through HTTP requests.
-2. **Backend layer:** FastAPI processes API requests, validates submitted data, handles authentication and manages application operations.
-3. **Database layer:** PostgreSQL stores application information, including users, clothing items, customers and orders.
-
-The frontend communicates with the backend API, while the backend handles all database operations using SQLAlchemy.
-
-This separation allows the frontend, backend and database to perform their responsibilities independently.
-
-## Demo Account Access
-
-PURE STYLE supports user registration and secure authentication using JSON Web Tokens (JWT).
-
-New users can create an account through the website and log in to access the application's authentication features.
-
-### Getting Started
-
-1. Visit the live application: https://pure-style-clothing-store.netlify.app/
-2. Navigate to the registration section.
-3. Create an account using a valid email address and password.
-4. Log in using your registered credentials.
-5. Once authenticated, you can access the available features according to your account permissions.
-
-### API Authentication
-
-The API also supports authentication through Swagger UI:
-
-- API Documentation: https://pure-style-api.onrender.com/docs
-- Registration endpoint: `POST /register`
-- Login endpoint: `POST /login`
-
-Authentication is handled using JWT access tokens to protect restricted API endpoints.
-
-**Note:** Users should register their own accounts. No personal account credentials are published in this repository.
-
-## 3. Technologies Used
-
-### Frontend
-
-- HTML5 – Used to structure the web pages.
-- CSS3 – Used to style and design the website.
-- JavaScript – Used to make the website interactive and communicate with the backend API.
-- React – Used to build a component-based frontend interface.
-- Vite – Used as the development server and build tool for the React application.
-
-### Backend
-
-- Python – Main programming language used for backend development.
-- FastAPI – Used to build REST API endpoints.
-- SQLAlchemy – Used to interact with the database.
-- Pydantic – Used for data validation.
-- JWT – Used for user authentication.
-- Passlib and Bcrypt – Used for password hashing.
-
-### Database
-
-- PostgreSQL – Used to store application data.
-- Neon – Used to host the PostgreSQL database online.
-
-### Development and Deployment Tools
-
-- Visual Studio Code – Code editor.
-- Git – Version control.
-- GitHub – Source code repository.
-- Render – Backend hosting platform.
-- Netlify – Frontend hosting platform.
-- Swagger UI – Used to test and document API endpoints.
-- Pytest and HTTPX – Used for backend testing.
+This separation allows each layer to perform its own responsibilities independently.
 
 ---
 
-## 4. Key Features
+## 3. Project Development Journey
 
-### Backend Features
+The project developed through several stages, beginning with database design and backend development before progressing to frontend integration, security, testing, and deployment.
 
-- User registration and login.
+### 3.1 Initial Planning and Database Development
+
+The initial stage focused on understanding the requirements of a clothing store management system and identifying the information that needed to be stored.
+
+The database was designed around the main entities required by the application.
+
+The work included:
+
+- Identifying the information required for clothing inventory.
+- Designing customer and order records.
+- Creating relationships between database tables.
+- Writing SQL statements to create and manage database structures.
+- Inserting and retrieving records.
+- Practising SQL queries, including joins and data retrieval.
+- Verifying that the database stored and returned the expected information.
+
+The database design provided the foundation for the backend API.
+
+The SQL schema is maintained in:
+
+`SQL/schema.sql`
+
+### 3.2 Backend Development with FastAPI
+
+After establishing the database structure, the backend was developed using Python and FastAPI.
+
+SQLAlchemy was used to define database models and interact with PostgreSQL.
+
+Pydantic schemas were introduced to validate incoming request data and structure API responses.
+
+The backend was organized into separate routers to make the application easier to maintain.
+
+The main backend development tasks included:
+
+- Creating database connections.
+- Defining SQLAlchemy models.
+- Creating Pydantic request and response schemas.
+- Building REST API endpoints.
+- Implementing CRUD operations.
+- Handling database queries.
+- Validating submitted information.
+- Handling missing records and invalid requests.
+- Separating API functionality into individual routers.
+
+### 3.3 Frontend Development and API Integration
+
+The original frontend was developed using HTML, CSS, and JavaScript.
+
+JavaScript Fetch API was used to communicate with the backend and retrieve clothing inventory.
+
+The frontend was connected to the deployed API so that clothing information could be retrieved dynamically rather than relying entirely on hardcoded product records.
+
+Frontend development included:
+
+- Creating the website structure using HTML.
+- Styling the application using CSS.
+- Adding interactivity using JavaScript.
+- Retrieving inventory through API requests.
+- Displaying clothing records dynamically.
+- Creating forms for submitting information.
+- Handling API responses and errors.
+
+### 3.4 Authentication and Role-Based Security
+
+Authentication was introduced to protect application features and distinguish between customers and administrators.
+
+The application uses JSON Web Tokens (JWT) to authenticate users.
+
+Passwords are hashed using Bcrypt rather than stored as plain text.
+
+Authorization checks ensure that users can only perform operations permitted by their roles.
+
+Security development included:
+
+- User registration.
+- User login.
 - Password hashing.
-- JWT-based authentication.
-- Clothing inventory management.
-- Customer management.
-- Order management.
-- Order-item management.
-- Item request management.
-- Input validation.
-- Error handling.
-- PostgreSQL database integration.
+- JWT access token generation and validation.
+- Retrieving the currently authenticated user.
+- Customer profile access.
+- Customer and administrator role checks.
+- Restricting sensitive operations to authorized users.
+- Preventing customers from accessing other customers' protected information.
 
-### Frontend Features
+### 3.5 Customer, Order, and Special Request Management
 
-- Responsive clothing store website.
-- Clothing product display.
-- Dynamic loading of clothing records from the API.
-- Clothing submission form.
-- JavaScript Fetch API integration.
-- Product images.
-- Mobile-friendly layout.
-- Navy, purple and lavender visual theme.
+The application was expanded beyond basic clothing inventory management.
 
-- Admin dashboard for managing store operations.
-- Customer management screen for viewing active customer profiles.
-- Order management screen for viewing customer orders.
-- Special request management with status updates.
-- Role-based visibility of administrator features.
+Customer profiles were connected to registered user accounts.
 
-### User Roles and Permissions
+Order management was introduced to allow authenticated customers to place orders containing clothing items.
 
-The application supports two user roles:
+Special item requests were also introduced to allow customers to request clothing that may not be available in the current inventory.
 
-**Customer**
+The administrator interface was expanded to manage customers, orders, and special requests.
 
-- Register and log in.
-- Browse available clothing.
+### 3.6 Database Migrations and Schema Management
+
+As the application evolved, its database structure required changes.
+
+Alembic was introduced to manage database schema changes through version-controlled migration files.
+
+This allowed database changes to be tracked and applied without repeatedly recreating the database.
+
+The migration workflow included:
+
+- Creating migration revisions.
+- Defining database upgrade and downgrade operations.
+- Tracking the current database revision.
+- Applying pending migrations.
+- Checking the database schema against the SQLAlchemy models.
+- Verifying that existing production records were preserved during schema changes.
+
+The project uses PostgreSQL with Neon for its hosted database.
+
+**Important:** Database migrations should always be checked against the intended database before execution. Existing production data should not be deleted or replaced when applying schema changes.
+
+### 3.7 React Frontend Development
+
+A separate React frontend was developed using Vite.
+
+The purpose was to build a component-based implementation of the storefront while continuing to use the same FastAPI backend.
+
+React development introduced:
+
+- JSX syntax.
+- Reusable components.
+- Component-based page organization.
+- State management using `useState`.
+- Side effects and data loading using `useEffect`.
+- Conditional rendering.
+- Form handling.
+- API integration.
+- Loading, error, and empty states.
+
+The React application was expanded to support customer account functionality and administrator management features.
+
+### 3.8 Automated Testing and Security Improvements
+
+Automated backend tests were developed using Pytest and FastAPI's testing tools.
+
+The tests were expanded to verify authentication, authorization, and access control.
+
+Security testing includes checks that customers cannot access another customer's protected order information and cannot perform administrator-only operations.
+
+The project also includes tests for the payment management feature.
+
+The latest recorded test run completed successfully with **12 passing tests**.
+
+### 3.9 Payment on Delivery
+
+The order management system was extended to support Cash on Delivery.
+
+When an order is created, the payment information is automatically initialized as:
+
+- Payment method: `Cash on Delivery`
+- Payment status: `Unpaid`
+
+Customers can view their payment information through their order history.
+
+Administrators can mark an order as paid after receiving payment.
+
+The backend protects the payment update endpoint so that ordinary customers cannot change payment statuses.
+
+This implementation does not currently integrate an online payment gateway or M-Pesa payment processing.
+
+---
+
+## 4. Technologies Used
+
+### Frontend
+
+| Technology | Purpose                                                          |
+| ---------- | ---------------------------------------------------------------- |
+| HTML5      | Structures the original web pages.                               |
+| CSS3       | Controls layout, styling, and responsiveness.                    |
+| JavaScript | Adds interactivity and API communication.                        |
+| React      | Builds reusable, component-based interfaces.                     |
+| Vite       | Provides the React development server and production build tool. |
+| Fetch API  | Sends HTTP requests to the backend.                              |
+
+### Backend
+
+| Technology       | Purpose                                                  |
+| ---------------- | -------------------------------------------------------- |
+| Python           | Main backend programming language.                       |
+| FastAPI          | Builds REST API endpoints.                               |
+| Uvicorn          | Runs the FastAPI application.                            |
+| SQLAlchemy       | Defines database models and handles database operations. |
+| Pydantic         | Validates request data and structures responses.         |
+| JWT              | Provides token-based authentication.                     |
+| Passlib / Bcrypt | Supports secure password hashing.                        |
+| Alembic          | Manages database schema migrations.                      |
+
+### Database
+
+| Technology | Purpose                                |
+| ---------- | -------------------------------------- |
+| PostgreSQL | Relational database management system. |
+| Neon       | Hosts the PostgreSQL database online.  |
+
+### Testing and Development Tools
+
+| Tool               | Purpose                                               |
+| ------------------ | ----------------------------------------------------- |
+| Pytest             | Runs automated backend tests.                         |
+| HTTPX              | Supports API testing.                                 |
+| Swagger UI         | Provides interactive API documentation and testing.   |
+| Visual Studio Code | Code editor.                                          |
+| Git                | Version control.                                      |
+| GitHub             | Source code hosting and collaboration.                |
+| Node.js and npm    | React development environment and package management. |
+
+### Deployment
+
+| Platform | Purpose                         |
+| -------- | ------------------------------- |
+| Netlify  | Hosts the frontend application. |
+| Render   | Hosts the FastAPI backend.      |
+| Neon     | Hosts the PostgreSQL database.  |
+
+---
+
+## 5. Key Application Features
+
+### 5.1 Customer Features
+
+Customers can:
+
+- Register an account.
+- Log in securely.
+- Browse available clothing items.
+- View product information.
 - Place clothing orders.
-- Submit special item requests.
-- View their permitted account information.
+- Submit special clothing requests.
+- View their account information.
+- View their order history.
+- View payment methods and payment statuses.
 
-**Administrator**
+### 5.2 Administrator Features
+
+Administrators can:
 
 - Log in using an administrator account.
-- Add clothing items.
+- Add clothing items to the inventory.
 - View customer profiles.
-- View and manage customer orders.
-- View and update special item requests.
+- View customer orders.
+- Manage special item requests.
+- Update special request statuses.
+- View order payment information.
+- Mark orders as paid after receiving payment.
 
-Access to restricted API endpoints is controlled through authentication and role-based authorization.
+### 5.3 Inventory Management
 
-### Order Processing
+The application stores clothing information such as:
 
-The application supports order creation and order-item management.
+- Clothing ID.
+- Name.
+- Brand.
+- Color.
+- Size.
+- Available quantity.
+- Price.
 
-When a customer places an order:
+The frontend retrieves clothing records through the backend API.
 
-1. The customer selects an available clothing item.
-2. The system checks the customer's authentication and profile.
-3. An order is created.
-4. The selected clothing item is added to the order.
-5. The available clothing stock is updated.
-6. The administrator can view the order through the management section.
+### 5.4 Order Processing
 
-## 5. Project Structure
+The order workflow follows these general steps:
 
-The project is organized into frontend, backend, database, SQL and testing files.
+1. A customer logs into the application.
+2. The customer selects a clothing item.
+3. The application checks the customer's profile.
+4. An order is created through the backend.
+5. The selected clothing item is added to the order.
+6. The backend handles the order and inventory operations.
+7. The order becomes available for authorized management.
+8. The customer can view the order in their account.
 
-````text
+### 5.5 Payment Processing
+
+PURE STYLE currently supports payment on delivery.
+
+| Field          | Initial value    |
+| -------------- | ---------------- |
+| Payment method | Cash on Delivery |
+| Payment status | Unpaid           |
+
+The customer is expected to pay when the order is delivered.
+
+After receiving payment, an administrator can update the payment status to `Paid`.
+
+The payment update is protected by administrator authorization.
+
+---
+
+## 6. User Roles and Permissions
+
+The application supports two main user roles.
+
+### Customer
+
+- Register and authenticate.
+- Browse clothing inventory.
+- Place orders.
+- Submit special item requests.
+- View their own account and order information.
+- View payment information for their orders.
+
+### Administrator
+
+- Authenticate using an administrator account.
+- Add clothing inventory.
+- View customer records.
+- View and manage orders.
+- Manage special item requests.
+- Update order payment statuses.
+
+The backend enforces role-based authorization. Hiding an administrator feature in the frontend does not replace backend authorization checks.
+
+---
+
+## 7. Project Structure
+
+The project is organized into frontend, backend, database, migration, and testing components.
+
+```text
 Clothing-Store-API/
 │
 ├── frontend/
@@ -179,6 +413,9 @@ Clothing-Store-API/
 ├── frontend-react/
 │   ├── public/
 │   ├── src/
+│   │   ├── pages/
+│   │   │   ├── Account.jsx
+│   │   │   └── Admin.jsx
 │   │   ├── App.jsx
 │   │   ├── ClothingItem.jsx
 │   │   ├── App.css
@@ -187,16 +424,8 @@ Clothing-Store-API/
 │   ├── package.json
 │   └── vite.config.js
 │
-├── screenshots/
-│   ├── homepage.png
-│   ├── products.png
-│   ├── swagger.png
-│   ├── database.png
-│   └── api-testing.png
-│
-├── alembic/
-│   ├── versions/
-│   └── env.py
+├── migrations/
+│   └── versions/
 │
 ├── routers/
 │   ├── __init__.py
@@ -217,211 +446,242 @@ Clothing-Store-API/
 │   ├── join_queries.sql
 │   └── rows_displayed.sql
 │
-├── alembic.ini
 ├── database.py
 ├── models.py
 ├── schemas.py
 ├── main.py
+├── alembic.ini
 ├── requirements.txt
 ├── .env.example
 ├── .gitignore
 └── README.md
+```
 
-**Note:** The `.env` file contains private configuration values and should not be uploaded to GitHub. The `.env.example` file provides sample configuration names without exposing secret values.
+**Note:** The tree highlights the main project components. Additional files and migration revisions may exist in the repository.
 
----
+### Important Backend Files
 
-## 6. Database Design
-
-The application uses PostgreSQL to store and manage its data.
-
-The database contains six main application tables used to manage users, clothing inventory, customers, orders, order items and special item requests
-
-| Table                      | Purpose                                                                    |
-| ---                        | ---                                                                        |
-| clothes                    | Stores clothing product information.                                       |
-| customers                  | Stores customer information.                                               |
-| orders                     | Stores customer order information.                                         |
-| order_items                | Stores individual items associated with customer orders.                   |
-| users                      | Stores registered user account information and login details.              |
-| item_requests              | Stores customer requests for clothing items that may not be available.     |
-
-### Clothes Table
-
-The clothes table stores clothing inventory details, including:
-
-- clothing_id – Unique identifier for each clothing item.
-- name – Name of the clothing item.
-- brand – Brand of the clothing item.
-- color – Clothing color.
-- size – Clothing size.
-- quantity – Available stock.
-- price – Price of the clothing item.
-
-The database schema is available in the `SQL/schema.sql` file.
+| File                       | Responsibility                                                        |
+| -------------------------- | --------------------------------------------------------------------- |
+| `main.py`                  | Creates the FastAPI application and registers routers and middleware. |
+| `database.py`              | Configures database connectivity and sessions.                        |
+| `models.py`                | Defines SQLAlchemy database models.                                   |
+| `schemas.py`               | Defines Pydantic request and response schemas.                        |
+| `routers/auth.py`          | Handles authentication-related endpoints.                             |
+| `routers/clothes.py`       | Handles clothing inventory operations.                                |
+| `routers/customers.py`     | Handles customer-related operations.                                  |
+| `routers/orders.py`        | Handles order and payment operations.                                 |
+| `routers/item_requests.py` | Handles special clothing requests.                                    |
+| `tests/test_main.py`       | Contains automated backend tests.                                     |
 
 ---
 
-## 7. API Endpoints
+## 8. Database Design
 
-The backend provides REST API endpoints for managing the application.
+PURE STYLE uses PostgreSQL as its relational database.
 
-The API can be accessed through:
+The application has six main application tables.
 
-https://pure-style-api.onrender.com
+| Table           | Purpose                                                         |
+| --------------- | --------------------------------------------------------------- |
+| `users`         | Stores registered user accounts and authentication information. |
+| `clothes`       | Stores clothing inventory information.                          |
+| `customers`     | Stores customer profile information.                            |
+| `orders`        | Stores customer order information, including payment details.   |
+| `order_items`   | Stores individual clothing items associated with orders.        |
+| `item_requests` | Stores special clothing requests submitted by customers.        |
 
-## 7. API Endpoints
+### Database Relationships
 
-The backend provides REST API endpoints for managing the application.
+The main relationships include:
 
-The API can be accessed through:
+- A user account can be associated with a customer profile.
+- A customer can have multiple orders.
+- An order can contain multiple order items.
+- Order items reference clothing records.
+- Users can submit special item requests.
 
-https://pure-style-api.onrender.com
+The database uses primary keys and foreign keys to maintain relationships between records.
+
+### Orders Table
+
+The orders table stores information about customer orders.
+
+Important fields include:
+
+| Column           | Purpose                                       |
+| ---------------- | --------------------------------------------- |
+| `order_id`       | Unique order identifier.                      |
+| `customer_id`    | Identifies the customer who placed the order. |
+| `order_date`     | Records the order date.                       |
+| `status`         | Stores the order status.                      |
+| `payment_method` | Records the selected payment method.          |
+| `payment_status` | Records whether payment has been received.    |
+
+### Payment Defaults
+
+New orders receive the following payment defaults:
+
+```text
+payment_method = Cash on Delivery
+payment_status = Unpaid
+```
+
+These defaults also allow existing orders to receive valid payment values when the payment columns are introduced through a database migration.
+
+### SQL Schema
+
+The initial database schema is maintained in:
+
+```text
+SQL/schema.sql
+```
+
+### Database Migrations
+
+Alembic is used to manage database schema changes.
+
+Migration files are stored in:
+
+```text
+migrations/versions/
+```
+
+Useful commands include:
+
+```bash
+alembic current
+```
+
+Checks the current migration revision.
+
+```bash
+alembic history
+```
+
+Displays migration history.
+
+```bash
+alembic upgrade head
+```
+
+Applies pending migrations.
+
+```bash
+alembic check
+```
+
+Checks whether the SQLAlchemy model metadata has pending schema differences.
+
+**Important:** Always verify the database connection and migration revision before applying migrations. Never recreate or delete a production database to resolve a schema mismatch.
+
+---
+
+## 9. API Endpoints
+
+The backend provides REST API endpoints for authentication, clothing inventory, customer profiles, orders, and special item requests.
+
+### Base API URL
+
+```text
+https://pure-style-api-core.onrender.com
+```
 
 ### Health Check
 
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| GET | `/health` | Checks whether the API is running. |
+| Method | Endpoint  | Description              |
+| ------ | --------- | ------------------------ |
+| GET    | `/health` | Checks API availability. |
 
 ### Authentication
 
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| POST | `/register` | Registers a new user. |
-| POST | `/login` | Authenticates a user. |
-
-### Current User and Profile
-
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| GET | `/me` | Retrieves details of the currently logged-in user. |
-| GET | `/customers/me` | Retrieves the customer profile of the currently logged-in customer. |
+| Method | Endpoint    | Description                                       |
+| ------ | ----------- | ------------------------------------------------- |
+| POST   | `/register` | Registers a new user.                             |
+| POST   | `/login`    | Authenticates a user and returns an access token. |
+| GET    | `/me`       | Retrieves the currently authenticated user.       |
 
 ### Clothing Management
 
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| GET | `/clothes` | Retrieves all clothing items. |
-| POST | `/clothes` | Adds a new clothing item. |
-| GET | `/clothes/{clothing_id}` | Retrieves a specific clothing item. |
-| PUT | `/clothes/{clothing_id}` | Updates a clothing item. |
-| DELETE | `/clothes/{clothing_id}` | Deletes a clothing item. |
+| Method | Endpoint                 | Description                         |
+| ------ | ------------------------ | ----------------------------------- |
+| GET    | `/clothes`               | Retrieves clothing inventory.       |
+| POST   | `/clothes`               | Adds a clothing item.               |
+| GET    | `/clothes/{clothing_id}` | Retrieves a specific clothing item. |
+| PUT    | `/clothes/{clothing_id}` | Updates a clothing item.            |
+| DELETE | `/clothes/{clothing_id}` | Deletes a clothing item.            |
 
 ### Customer Management
 
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| GET | `/customers` | Retrieves customer records. |
-| POST | `/customers` | Creates a customer record. |
+| Method | Endpoint        | Description                                     |
+| ------ | --------------- | ----------------------------------------------- |
+| GET    | `/customers`    | Retrieves customer records.                     |
+| POST   | `/customers`    | Creates a customer profile.                     |
+| GET    | `/customers/me` | Retrieves the authenticated customer's profile. |
 
 ### Order Management
 
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| GET | `/orders` | Retrieves orders. |
-| POST | `/orders` | Creates a new order. |
-| GET | `/orders/{order_id}` | Retrieves a specific order. |
-| POST | `/orders/{order_id}/items` | Adds an item to an existing order. |
+| Method | Endpoint                     | Description                        |
+| ------ | ---------------------------- | ---------------------------------- |
+| GET    | `/orders`                    | Retrieves permitted order records. |
+| POST   | `/orders`                    | Creates a new order.               |
+| GET    | `/orders/{order_id}`         | Retrieves a specific order.        |
+| POST   | `/orders/{order_id}/items`   | Adds an item to an order.          |
+| PATCH  | `/orders/{order_id}/payment` | Marks an order as paid.            |
 
-### Item Requests
+**Payment endpoint security:** The payment update endpoint is restricted to administrators. Customers cannot use it to mark their own orders as paid.
 
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| GET | `/item-requests` | Retrieves item requests. |
-| POST | `/item-requests` | Creates a new item request. |
-| GET | `/item-requests/{request_id}` | Retrieves a specific item request. |
-| PATCH | `/item-requests/{request_id}` | Updates the status of an item request. |
+### Special Item Requests
+
+| Method | Endpoint                      | Description                               |
+| ------ | ----------------------------- | ----------------------------------------- |
+| GET    | `/item-requests`              | Retrieves permitted item request records. |
+| POST   | `/item-requests`              | Creates a special clothing request.       |
+| GET    | `/item-requests/{request_id}` | Retrieves a specific request.             |
+| PATCH  | `/item-requests/{request_id}` | Updates a request's status.               |
+
+The special request workflow uses the statuses:
+
+- `Pending`
+- `Accepted`
+- `Rejected`
 
 ### API Documentation
 
 Interactive API documentation is available through Swagger UI:
 
+https://pure-style-api-core.onrender.com/docs
 
-**Endpoint details:**
-
-**1. GET `/me` – Get Current User**
-
-- Returns information about the user making the request.
-- Requires a valid JWT access token.
-- Helps the application identify the logged-in user and their role (customer or admin).
-- Returns an authentication error if the token is missing or invalid.
-
-**2. GET `/customers/me` – Get Current Customer Profile**
-
-- Retrieves the customer profile belonging to the logged-in customer.
-- Requires a valid JWT access token.
-- Allows customers to access their own profile without viewing another customer's private information.
-- Returns an appropriate error if the customer profile does not exist.
-
-### Clothing Management
-
-| Method | Endpoint               | Description                         |
-| ------ | ---------------------- | ----------------------------------- |
-| GET    | /clothes               | Retrieves all clothing items.       |
-| POST   | /clothes               | Adds a new clothing item.           |
-| GET    | /clothes/{clothing_id} | Retrieves a specific clothing item. |
-| PUT    | /clothes/{clothing_id} | Updates a clothing item.            |
-| DELETE | /clothes/{clothing_id} | Deletes a clothing item.            |
-
-### Customer Management
-
-| Method | Endpoint   | Description                 |
-| ------ | ---------- | --------------------------- |
-| GET    | /customers | Retrieves customer records. |
-| POST   | /customers | Adds a new customer.        |
-
-### Order Management
-
-| Method | Endpoint                 | Description                 |
-| ------ | ------------------------ | --------------------------- |
-| GET    | /orders                  | Retrieves orders.           |
-| POST   | /orders                  | Creates a new order.        |
-| GET    | /orders/{order_id}       | Retrieves a specific order. |
-| POST   | /orders/{order_id}/items | Adds an item to an order.   |
-
-### Item Requests
-
-| Method | Endpoint                    | Description                        |
-| ------ | --------------------------- | ---------------------------------- |
-| GET    | /item-requests              | Retrieves item requests.           |
-| POST   | /item-requests              | Creates an item request.           |
-| GET    | /item-requests/{request_id} | Retrieves a specific item request. |
-| PATCH  | /item-requests/{request_id} | Updates an item request.           |
-
-The interactive API documentation is available through Swagger UI:
-
-https://pure-style-api.onrender.com/docs
+Swagger UI allows developers to inspect endpoints, view request and response schemas, provide authentication tokens, and test API operations.
 
 ---
 
-## 8. Installation and Setup
+## 10. Installation and Local Setup
 
 ### Requirements
 
-Before running the project locally, ensure that the following are installed:
+Before running the project locally, install:
 
 - Python 3.12 or later.
 - PostgreSQL or access to a PostgreSQL database.
-- Visual Studio Code or another code editor.
+- Node.js and npm.
 - Git.
+- Visual Studio Code or another code editor.
 - A web browser.
 
 ### Step 1: Clone the Repository
 
-Open the terminal and run:
-
 ```bash
 git clone https://github.com/ngurepurity64-gif/Clothing-Store-API.git
-````
+```
 
-### Step 2: Open the Project Folder
+### Step 2: Navigate to the Project
 
 ```bash
 cd Clothing-Store-API
 ```
 
-### Step 3: Create a Virtual Environment
+### Step 3: Create a Python Virtual Environment
 
 ```bash
 python -m venv .venv
@@ -431,11 +691,11 @@ python -m venv .venv
 
 On Windows:
 
-```bash
+```cmd
 .venv\Scripts\activate
 ```
 
-### Step 5: Install Dependencies
+### Step 5: Install Python Dependencies
 
 ```bash
 pip install -r requirements.txt
@@ -443,150 +703,102 @@ pip install -r requirements.txt
 
 ### Step 6: Configure Environment Variables
 
-Create a `.env` file in the project root directory.
+Create a `.env` file in the project root.
 
-Add the required configuration values, such as:
+Add the required configuration values:
 
 ```env
 DATABASE_URL=your_database_connection_string
 SECRET_KEY=your_secret_key
 ```
 
-Replace the example values with your actual database connection string and a securely generated secret key. Do not share or commit your real `.env` file.
+Replace the example values with your actual configuration.
 
-### Step 7: Set Up the Database
+The database connection string and secret key must remain private.
 
-Create a PostgreSQL database and execute the SQL statements in:
+The `.env.example` file provides an example of the required configuration without exposing actual credentials.
 
-```text
-SQL/schema.sql
-```
+### Step 7: Configure the Database
 
-This creates the database tables required by the application.
+Create or select a PostgreSQL database for local development.
 
----
+The project includes its SQL schema and Alembic migration files.
 
-### Database Migrations with Alembic
-
-The project uses Alembic to manage database schema changes and track database migration history.
-
-Alembic helps developers apply and track changes to the database structure as the application evolves.
-
-Migration files are maintained in the project's Alembic migrations directory.
-
-Before applying migrations, ensure that the `DATABASE_URL` environment variable is correctly configured and that the database is accessible.
-
-To check the current database migration revision, run:
+Before applying migrations, check the current database revision and ensure that the database is correctly configured for the intended environment.
 
 ```bash
 alembic current
 ```
 
-To view the available migration history, run:
-
-```bash
-alembic history
-```
-
-**Important:** Do not apply migrations to an existing database without first checking its current migration revision and schema state.
-
-To apply all pending database migrations, run:
+Apply pending migrations when the database is ready:
 
 ```bash
 alembic upgrade head
 ```
 
-This applies the migration files up to the latest available revision.
+Do not run database setup or migration commands against production without verifying the target connection and reviewing the migration.
 
-Before running this command, confirm that `DATABASE_URL` points to the intended database and check its current migration status. For an existing database, make sure its migration history is correctly established before applying changes.
+---
 
-## 9. Running the Backend API
+## 11. Running the Backend
 
-After completing the installation and database configuration, activate the virtual environment and run:
+Activate the Python virtual environment and run:
 
 ```bash
 uvicorn main:app --reload
 ```
 
-The backend API will be available at:
+The backend will be available at:
 
 ```text
 http://127.0.0.1:8000
 ```
 
-Open the API documentation in a browser:
+Open the interactive API documentation:
 
 ```text
 http://127.0.0.1:8000/docs
 ```
 
-Swagger UI allows users to view and test the available API endpoints.
+You can use Swagger UI to inspect and test the available API endpoints.
 
 ---
 
-## 10. Frontend Development and API Integration
+## 12. Running the Frontend
 
-The frontend is developed using HTML, CSS and JavaScript.
+### Original HTML, CSS, and JavaScript Frontend
 
-The main frontend files are:
+The original frontend is located in:
 
-- `index.html` – Provides the structure of the website.
-- `style.css` – Controls the appearance and layout of the website.
-- `script.js` – Handles interactions and communication with the backend.
-
-The JavaScript Fetch API is used to retrieve clothing records from the backend.
-
-The API base URL is configured in `frontend/script.js`:
-
-```javascript
-const API_BASE_URL = "https://pure-style-api.onrender.com";
+```text
+frontend/
 ```
 
-The frontend sends requests to the backend API to retrieve and display clothing records.
+Its main files are:
 
-The frontend does not connect directly to the PostgreSQL database. Instead, the backend API handles communication with the database.
+- `index.html`
+- `style.css`
+- `script.js`
+
+The JavaScript Fetch API communicates with the FastAPI backend to retrieve and display application data.
+
+The original frontend is retained as part of the project's development and implementation history.
 
 ### React Frontend
 
-The project includes a second frontend implementation in the `frontend-react/` directory.
+The React application is located in:
 
-The React application uses:
+```text
+frontend-react/
+```
 
-- React components to organize the user interface.
-- `useState` to manage application data and interface state.
-- `useEffect` to load data when components are displayed or when relevant state changes.
-- Fetch API integration to communicate with the FastAPI backend.
-- Conditional rendering to display loading messages, error messages and inventory records.
-
-The React frontend retrieves live clothing inventory from the same backend API.
-
-### JavaScript Frontend vs React Frontend
-
-| Feature          | Original JavaScript Frontend         | React Frontend            |
-| ---------------- | ------------------------------------ | ------------------------- |
-| Technology       | HTML, CSS and JavaScript             | React, CSS and JavaScript |
-| UI structure     | HTML elements                        | Reusable React components |
-| State management | JavaScript variables and DOM updates | React useState            |
-| Data loading     | Fetch API                            | Fetch API with useEffect  |
-| UI updates       | Direct DOM manipulation              | React re-rendering        |
-| Rendering        | Updates HTML elements manually       | Conditional rendering     |
-| Development      | Traditional frontend structure       | Component-based structure |
-
-Both frontend implementations communicate with the FastAPI backend through API requests. Neither frontend connects directly to the PostgreSQL database.
-
-### Running the React Frontend Locally
-
-Requirements:
-
-- Node.js and npm.
-
-Open a terminal in the project directory and navigate to the React frontend:
+Navigate into the directory:
 
 ```bash
 cd frontend-react
 ```
 
-Install the project dependencies:
+Install dependencies:
 
 ```bash
 npm install
@@ -598,245 +810,417 @@ Start the Vite development server:
 npm run dev
 ```
 
-Open the local URL displayed in the terminal, normally:
+Open the local address displayed in the terminal. The default Vite address is:
 
 ```text
 http://localhost:5173/
 ```
 
-The React frontend uses the deployed FastAPI backend to retrieve clothing inventory.
+### Creating a Production Build
 
-### Building the React Frontend for Production
-
-To create an optimized production build of the React application, navigate to the `frontend-react` directory and run:
+From inside `frontend-react/`, run:
 
 ```bash
-npm install
 npm run build
 ```
 
-Vite generates the production-ready files in the `dist` directory.
+Vite creates an optimized production build in:
 
-These files can then be deployed to a suitable static hosting platform.
+```text
+frontend-react/dist/
+```
 
-To preview the production build locally, run:
+To preview the production build locally:
 
 ```bash
 npm run preview
 ```
 
-## 11. Validation and Error Handling
+### JavaScript Frontend vs React Frontend
 
-The application uses Pydantic schemas to validate incoming data.
+| Feature             | Original Frontend                    | React Frontend             |
+| ------------------- | ------------------------------------ | -------------------------- |
+| Main technologies   | HTML, CSS, JavaScript                | React, CSS, JavaScript     |
+| UI structure        | HTML pages and elements              | Reusable components        |
+| State management    | JavaScript variables and DOM updates | `useState`                 |
+| Data loading        | Fetch API                            | Fetch API with `useEffect` |
+| UI updates          | Direct DOM manipulation              | React rendering            |
+| Conditional display | JavaScript conditions                | Conditional rendering      |
+| Development tool    | Browser and code editor              | Vite                       |
 
-Validation helps ensure that the information submitted to the API follows the required data formats and conditions.
+Both implementations communicate with the same FastAPI backend.
 
-The application also handles errors such as:
+---
 
+## 13. Authentication and Security
+
+Security is an important part of the PURE STYLE application.
+
+The backend uses JWT authentication and role-based authorization.
+
+### Authentication Process
+
+1. A user registers an account.
+2. The backend validates the submitted information.
+3. The password is hashed before storage.
+4. The user logs in using their credentials.
+5. The backend verifies the credentials.
+6. A JWT access token is issued.
+7. The frontend includes the token when making protected API requests.
+8. The backend validates the token before allowing access to restricted operations.
+
+### Security Measures
+
+The application includes:
+
+- Password hashing using Bcrypt.
+- JWT access token authentication.
+- Token validation.
+- Customer and administrator roles.
+- Role-based authorization.
+- Protected API endpoints.
+- Customer data access restrictions.
+- Environment variables for sensitive configuration.
+- `.gitignore` to prevent private configuration files from being committed.
+
+### Customer Data Protection
+
+Customers should only be able to access their permitted records.
+
+The backend includes authorization checks to prevent customers from accessing another customer's protected order information.
+
+### Administrator Protection
+
+Administrator operations are restricted by backend role checks.
+
+For example:
+
+- Ordinary customers cannot update special item request statuses.
+- Ordinary customers cannot mark orders as paid.
+- Administrator-only operations require an authenticated administrator account.
+
+The frontend controls which management features are displayed, while the backend enforces the actual permissions.
+
+---
+
+## 14. Payment on Delivery
+
+PURE STYLE supports Cash on Delivery as its current payment method.
+
+### Order Payment Details
+
+When a new order is created, the backend assigns:
+
+```text
+Payment Method: Cash on Delivery
+Payment Status: Unpaid
+```
+
+### Customer Experience
+
+Customers can:
+
+- Place an order.
+- Confirm the Cash on Delivery arrangement.
+- View the payment method in their order history.
+- View whether the payment is still unpaid or has been marked as paid.
+
+### Administrator Experience
+
+Administrators can view order payment details and use the payment management action to mark an order as paid.
+
+### Backend Endpoint
+
+```http
+PATCH /orders/{order_id}/payment
+```
+
+The endpoint:
+
+1. Checks that the user is authenticated.
+2. Verifies that the user has the administrator role.
+3. Finds the requested order.
+4. Updates the payment status to `Paid`.
+5. Saves the change in the database.
+6. Returns the updated order information.
+
+A customer attempting to use this endpoint receives a forbidden response.
+
+**Current limitation:** Payment processing is handled as a Cash on Delivery workflow. The application does not currently collect online payments or integrate an external payment gateway.
+
+---
+
+## 15. Validation and Error Handling
+
+Pydantic schemas are used to validate submitted information and structure API responses.
+
+The backend handles situations such as:
+
+- Invalid request data.
 - Missing records.
-- Invalid input data.
 - Missing authentication credentials.
-- Invalid authentication tokens.
+- Invalid or expired access tokens.
+- Unauthorized operations.
+- Forbidden operations.
 - Database-related errors.
 
-HTTP status codes are used to communicate the results of API requests.
+The API uses HTTP status codes to communicate request results.
 
-Examples include:
-
-| Status Code | Meaning                             |
-| ----------- | ----------------------------------- |
-| 200         | Request successful.                 |
-| 201         | Resource created successfully.      |
-| 401         | Authentication required or invalid. |
-| 404         | Requested resource not found.       |
-| 422         | Validation error.                   |
-| 500         | Internal server error.              |
-
----
-
-## 12. Authentication and Security
-
-The application uses JWT-based authentication to protect secured API endpoints.
-
-Security features include:
-
-- User registration and login.
-- Password hashing using Bcrypt.
-- JWT access tokens.
-- Token validation.
-- Environment variables for sensitive configuration.
-- `.gitignore` to prevent private files from being uploaded to GitHub.
-
-The secret key is stored in the `.env` file and should never be exposed publicly.
+| Status Code | Meaning                                                 |
+| ----------- | ------------------------------------------------------- |
+| 200         | Request completed successfully.                         |
+| 201         | Resource created successfully.                          |
+| 401         | Authentication required or invalid.                     |
+| 403         | User does not have permission to perform the operation. |
+| 404         | Requested resource not found.                           |
+| 422         | Request validation error.                               |
+| 500         | Internal server error.                                  |
 
 ---
 
-## 13. Testing
+## 16. Automated Testing
 
-The backend includes tests using Pytest and HTTPX.
+The backend uses Pytest to verify application functionality and security.
 
-To run the tests, execute:
+Run the tests from the project root:
+
+```bash
+pytest -q
+```
+
+Alternatively:
 
 ```bash
 python -m pytest -q
 ```
 
-The tests help check whether the API behaves as expected.
-
 ### Test Coverage
 
-The automated tests cover important application functionality, including:
+The automated tests cover important backend behavior, including:
 
-- API endpoint responses.
-- User authentication and authorization.
-- Clothing inventory operations.
+- API functionality.
+- Authentication.
+- Authorization.
+- Customer access restrictions.
+- Clothing and order operations.
 - Input validation.
-- Access control for restricted operations.
+- Administrator-only operations.
+- Special item request permissions.
+- Payment status updates.
+- Prevention of customer payment status modification.
+
+### Payment Security Tests
+
+The payment feature includes tests verifying that:
+
+1. An administrator can mark an order as paid.
+2. A customer cannot mark an order as paid.
+
+These tests help ensure that the backend enforces the intended permissions rather than relying only on frontend restrictions.
 
 ### Latest Test Results
 
-The latest recorded test run completed successfully:
+The latest recorded test execution completed successfully:
 
 ```text
-10 passed, 2 warnings
+12 passed, 2 warnings
 ```
 
-The warnings relate to dependency deprecations and do not indicate test failures.
+The warnings relate to dependency deprecations in the testing environment. They did not cause test failures.
 
-Run the test command again to verify the current state of the application.
-The API can also be tested manually through Swagger UI:
+### React Production Build Verification
+
+The React frontend was also checked using:
+
+```bash
+npm run build
+```
+
+The latest recorded build completed successfully:
 
 ```text
-https://pure-style-api.onrender.com/docs
+vite v8.4.0 building client environment for production...
+✓ 29 modules transformed.
+✓ built successfully
 ```
 
-Swagger UI provides an interactive way to test API requests and view their responses.
+This confirms that the React application can be compiled into production-ready assets.
 
 ---
 
-## 14. Screenshots
+## Application Screenshots
 
-The following screenshots demonstrate the application's user interface, API documentation, database structure and automated test results.
+The following screenshots demonstrate the PURE STYLE application's interface, database structure, API documentation, and automated testing results.
 
-### 14.1 PURE STYLE Homepage
+[View all project screenshots](screenshots/)
+
+### 1. Homepage
 
 ![PURE STYLE Homepage](screenshots/homepage.png)
 
-### 14.2 Clothing Products Display
+### 2. Clothing Products
 
-![PURE STYLE Clothing Products](screenshots/products.png)
+![Clothing Products](screenshots/products.png)
 
-### 14.3 Swagger API Documentation
+### 3. Swagger API Documentation
 
-![PURE STYLE Swagger API Documentation](screenshots/swagger.png)
+![Swagger API Documentation](screenshots/swagger.png)
 
-### 14.4 Database Tables
+### 4. Database Structure
 
-![PURE STYLE PostgreSQL Database Tables](screenshots/database.png)
+![Database Structure](screenshots/database.png)
 
-### 14.5 API Testing Results
+### 5. Automated Testing Results
 
-![PURE STYLE API Testing Results](screenshots/api-testing.png)
+![Automated Testing Results](screenshots/api-testing.png)
 
----
+## 17. Deployment
 
-## 15. Deployment
+PURE STYLE uses separate platforms for frontend hosting, backend hosting, and database hosting.
 
-The project is deployed using three platforms.
+### Frontend – Netlify
 
-### Frontend Deployment – Netlify
+The React storefront is hosted on Netlify.
 
-The frontend website is hosted on Netlify.
+Live application:
 
-Live website:
+https://clothing-store-api-zpf1.netlify.app/
 
-https://pure-style-clothing-store.netlify.app/
+Netlify serves the frontend application, which communicates with the deployed backend API.
 
-### Backend Deployment – Render
+### Backend – Render
 
-The FastAPI backend is hosted on Render.
+The FastAPI application is hosted on Render.
 
-API URL:
+Backend URL:
 
-https://pure-style-api.onrender.com
+https://pure-style-api-core.onrender.com
 
 Swagger documentation:
 
-https://pure-style-api.onrender.com/docs
+https://pure-style-api-core.onrender.com/docs
 
-### Database Deployment – Neon
+Render runs the backend API and connects it to the hosted PostgreSQL database.
 
-The PostgreSQL database is hosted on Neon.
+### Database – Neon
 
-Neon provides the database connection used by the deployed backend.
+Neon hosts the PostgreSQL database used by the deployed backend.
+
+The backend uses environment variables to obtain the database connection information.
+
+Database credentials and other sensitive configuration values should never be committed to GitHub.
+
+### Application Communication
+
+The deployed application follows this communication flow:
+
+1. A user opens the Netlify website.
+2. The frontend sends an HTTP request to the Render API.
+3. FastAPI processes the request.
+4. SQLAlchemy communicates with the Neon PostgreSQL database.
+5. The backend returns a response.
+6. The frontend displays the result to the user.
 
 ---
 
-## 16. Git and GitHub
+## 18. Version Control and GitHub
 
-Git was used for version control during development.
+Git was used throughout development to track changes and maintain the project history.
 
-GitHub was used to store and manage the project source code.
+GitHub hosts the source code repository.
 
 Repository:
 
 https://github.com/ngurepurity64-gif/Clothing-Store-API
 
-Common Git commands used during development include:
+Common commands used during development include:
+
+Check the working tree:
 
 ```bash
 git status
-git add .
-git commit -m "Update project"
+```
+
+Review changes:
+
+```bash
+git diff
+```
+
+Stage selected files:
+
+```bash
+git add filename
+```
+
+Create a commit:
+
+```bash
+git commit -m "Describe the changes"
+```
+
+Push changes to GitHub:
+
+```bash
 git push origin main
 ```
 
+The project uses commits to track development progress and changes to the frontend, backend, database, and tests.
+
 ---
 
-17. Project Status
+## 19. Environment Variables and Project Security
 
-The project has been developed with a frontend, backend API and PostgreSQL database.
+The project uses environment variables to keep sensitive configuration separate from application source code.
 
-The frontend is deployed on Netlify, the backend API is deployed on Render, and the database is hosted on Neon.
+Example configuration:
 
-The live website retrieves clothing records from the deployed backend API and displays the available products.
+```env
+DATABASE_URL=your_database_connection_string
+SECRET_KEY=your_secret_key
+```
 
-### The project also includes a React frontend built with Vite, providing an alternative component-based interface that connects to the same backend API.
+The following files should not be committed if they contain private information:
 
-18. Troubleshooting
+- `.env`
+- Database credentials.
+- JWT secret keys.
+- Private access tokens.
+- Other deployment secrets.
 
-The following are common problems that may occur when setting up or running PURE STYLE, together with their possible solutions.
+The repository includes `.env.example` to show the required configuration variable names without exposing actual secret values.
+
+---
+
+## 20. Troubleshooting
 
 ### 1. npm is not recognized
 
-**Problem:** The terminal displays an error stating that `npm` is not recognized.
+**Problem:** The terminal reports that npm is not recognized.
 
 **Solution:**
 
-- Install Node.js from https://nodejs.org/.
-- Choose the LTS version.
-- Restart the terminal or Visual Studio Code.
-- Verify installation using:
+- Install Node.js.
+- Restart the terminal.
+- Verify installation:
 
 ```bash
 node --version
 npm --version
 ```
 
-### 2. Missing React dependencies
+### 2. React dependencies are missing
 
-**Problem:** The React application reports missing packages or modules.
+**Problem:** The React application reports missing packages.
 
 **Solution:**
-
-Navigate to the React frontend directory and install the dependencies:
 
 ```bash
 cd frontend-react
 npm install
 ```
 
-After installation, start the development server:
+Then run:
 
 ```bash
 npm run dev
@@ -844,61 +1228,25 @@ npm run dev
 
 ### 3. Unable to connect to the API
 
-**Problem:** The frontend cannot retrieve clothing records or communicate with the FastAPI backend.
+**Problem:** The frontend cannot retrieve application data.
 
 **Solution:**
 
-- Check whether the backend API is available.
-- Open https://pure-style-api.onrender.com/docs to check the API.
-- Check the browser developer console for network errors.
-- Confirm that the API base URL in the React application is correct.
-- Check whether the backend is responding successfully.
-- Retry the request if the hosted backend is waking up.
+- Check whether the backend is available.
+- Open the Swagger documentation.
+- Verify the API base URL.
+- Inspect the browser developer console.
+- Check the backend logs for errors.
 
 ### 4. CORS errors
 
-**Problem:** The browser blocks requests from the React frontend to the FastAPI backend because the frontend origin is not allowed by the backend's Cross-Origin Resource Sharing (CORS) configuration.
-
-For example, the React development server normally runs at:
-
-```text
-http://localhost:5173
-```
-
-The backend must allow this origin before the browser can access its responses.
+**Problem:** The browser blocks frontend requests because the frontend origin is not allowed by the backend.
 
 **Solution:**
 
-1. Open the backend `main.py` file.
-2. Locate the FastAPI CORS middleware configuration.
-3. Confirm that the React development origin is included in the `allow_origins` list.
+Check the CORS middleware configuration in `main.py`.
 
-Example:
-
-```python
-from fastapi.middleware.cors import CORSMiddleware
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[
-        "https://pure-style-clothing-store.netlify.app",
-        "http://127.0.0.1:5500",
-        "http://localhost:5500",
-        "http://localhost:5173",
-    ],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-```
-
-4. Save the changes.
-5. Restart the local backend or redeploy the backend if the change is intended for the live API.
-6. Refresh the React application and try the request again.
-
-**Important:** The allowed origins must match the actual frontend addresses. If the React frontend is deployed to a different domain, its exact origin must also be added to the backend CORS configuration.
-
-CORS is controlled by the backend, not by the React frontend.
+Ensure that the correct frontend origins are included in `allow_origins`, including the deployed frontend origin and the local development origin when required.
 
 ### 5. Database connection errors
 
@@ -906,119 +1254,117 @@ CORS is controlled by the backend, not by the React frontend.
 
 **Solution:**
 
-- Check the `DATABASE_URL` in the `.env` file.
-- Confirm that the database connection details are correct.
-- Ensure that the PostgreSQL database is accessible.
-- Check that the database driver and connection URL are configured correctly.
-- Check the backend terminal for additional error messages.
+- Verify the `DATABASE_URL`.
+- Check database availability.
+- Confirm the connection configuration.
+- Check that the required database driver is installed.
+- Inspect backend error messages.
 
-Never upload your actual `.env` file or expose database credentials publicly.
+Never expose database credentials publicly.
 
 ### 6. Database migration errors
 
-**Problem:** The backend reports missing database tables or database schema differences.
+**Problem:** The database schema does not match the application models or migration history.
 
 **Solution:**
 
-- Confirm that the PostgreSQL database is accessible.
-- Check the Alembic migration configuration.
-- Review the available migration files.
-- Apply the required migrations using the project's documented Alembic setup instructions.
-- Check the migration status before making further database changes.
+- Check the database connection.
+- Run `alembic current`.
+- Review migration history.
+- Inspect the relevant migration file.
+- Verify the database schema before applying changes.
 
-Do not manually delete database tables or migration files to resolve migration errors.
+Do not delete production tables or migration files to resolve migration errors.
 
 ### 7. Authentication errors
 
-**Problem:** Login fails or a protected endpoint returns an authentication error.
+**Problem:** A protected endpoint returns an authentication error.
 
 **Solution:**
 
-- Confirm that the user has registered an account.
-- Check that the login credentials are correct.
+- Verify the login credentials.
 - Log in again to obtain a valid access token.
-- Ensure that protected requests include the required authorization token.
-- Confirm that the account has the necessary permissions for the requested operation.
+- Ensure the authorization header contains the token.
+- Check whether the account has the required role.
 
-### 8. React development server errors
+### 8. Administrator features are unavailable
 
-**Problem:** The React development server fails to start.
-
-**Solution:**
-
-- Confirm that Node.js and npm are installed.
-- Make sure the terminal is inside the `frontend-react` directory.
-- Run `npm install`.
-- Start the application using:
-
-```bash
-npm run dev
-```
-
-### 9. Port already in use
-
-**Problem:** Vite reports that the development port is already occupied.
-
-**Solution:**
-
-- Check whether another development server is already running.
-- Stop the previous server using `Ctrl + C` in its terminal.
-- Start the React application again using:
-
-```bash
-npm run dev
-```
-
-If the port is still occupied, Vite may offer another available local port. Open the URL displayed in the terminal.
-
-### 10. Login works but administrator features are unavailable
-
-**Problem:** An authenticated user cannot access administrator features.
+**Problem:** A user cannot access administrator functionality.
 
 **Solution:**
 
 - Confirm that the account has the administrator role.
-- Check the role returned by the current-user API endpoint.
-- Confirm that the access token is valid.
-- Ensure that the backend authorization rules allow the requested operation.
+- Check the current-user API response.
+- Verify that the token is valid.
+- Check the backend authorization rules.
 
-Registering a normal account does not automatically grant administrator permissions.
+Creating a normal customer account does not automatically grant administrator permissions.
 
-### 11. React production build errors
+### 9. React production build fails
 
-**Problem:** The React application fails when creating a production build.
+**Problem:** Vite cannot create a production build.
 
 **Solution:**
 
-Navigate to the React frontend directory and install the dependencies:
+Navigate to `frontend-react/` and run:
 
 ```bash
 npm install
-```
-
-Then run:
-
-```bash
 npm run build
 ```
 
-Check the terminal for missing dependencies, syntax errors or other build-related messages.
+Review the terminal output for syntax errors, missing packages, or other build problems.
 
-The production build is normally generated in the `dist` directory.
+### 10. Screenshots are missing from GitHub
 
-### 12. Project screenshots are not displaying
-
-**Problem:** Images referenced in the README do not appear on GitHub.
+**Problem:** README images do not display.
 
 **Solution:**
 
-- Confirm that the `screenshots` directory exists in the project.
-- Check that the screenshot filenames match the paths used in the README.
-- Ensure that the screenshot files have been added to Git and pushed to GitHub.
+- Check that the screenshot directory exists.
+- Confirm the filenames match the README paths.
+- Ensure the screenshots have been committed and pushed.
 - Correct any incorrect image paths.
 
-19. Conclusion
+---
 
-PURE STYLE demonstrates the development of a clothing store application using frontend web technologies, Python, FastAPI and PostgreSQL.
+## 21. Future Improvements
 
-The project provides practical experience in frontend development, REST API development, database management, authentication, validation, testing, version control and deployment.
+Possible future enhancements include:
+
+- Integration with an online payment provider or M-Pesa.
+- More advanced order tracking.
+- Email notifications for order updates.
+- Improved inventory reporting.
+- Product search and filtering.
+- Product reviews and ratings.
+- Expanded automated frontend testing.
+- Improved analytics for administrators.
+
+These are potential future enhancements and are not represented as completed features.
+
+---
+
+## 22. Conclusion
+
+PURE STYLE demonstrates the development of a full-stack web application using modern frontend technologies, Python, FastAPI, SQLAlchemy, and PostgreSQL.
+
+The project progressed from database design and SQL operations to backend API development, frontend integration, authentication, role-based authorization, order management, database migrations, automated testing, and cloud deployment.
+
+Building the application provided practical experience in:
+
+- Relational database design.
+- SQL and PostgreSQL.
+- Python backend development.
+- REST API design.
+- Frontend development.
+- React and component-based architecture.
+- Authentication and authorization.
+- Database migrations.
+- Automated testing.
+- Git and GitHub.
+- Application deployment.
+
+The result is a clothing store application with a separated frontend, backend, and database architecture, customer and administrator functionality, protected API operations, and Cash on Delivery order management.
+
+**PURE STYLE is an ongoing development project, with room for further improvements and additional functionality.**

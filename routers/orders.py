@@ -104,6 +104,40 @@ def get_order(
     return order
 
 
+# PATCH - Mark an order as paid (Admin only)
+@router.patch(
+    "/orders/{order_id}/payment",
+    response_model=OrderResponse
+)
+def mark_order_paid(
+    order_id: int,
+    db: Session = Depends(get_db),
+    current_user: Users = Depends(get_current_user)
+):
+    # Only administrators can update payment status
+    if current_user.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only administrators can update payment status"
+        )
+
+    order = db.query(Orders).filter(
+        Orders.order_id == order_id
+    ).first()
+
+    if order is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Order not found"
+        )
+
+    order.payment_status = "Paid"
+
+    db.commit()
+    db.refresh(order)
+
+    return order
+
 # POST - Add an item to an order
 @router.post(
     "/orders/{order_id}/items",

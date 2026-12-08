@@ -369,3 +369,123 @@ def test_customer_cannot_change_item_request_status(client):
     )
 
     assert response.status_code == 403
+
+def test_admin_can_mark_order_as_paid(client):
+    # Register a customer
+    register_response = client.post(
+        "/register",
+        json={
+            "email": "paymentcustomer@example.com",
+            "password": "CustomerPass123!",
+        },
+    )
+    assert register_response.status_code == 201
+
+    # Log in as the customer
+    login_response = client.post(
+        "/login",
+        data={
+            "username": "paymentcustomer@example.com",
+            "password": "CustomerPass123!",
+        },
+    )
+
+    customer_headers = {
+        "Authorization": f"Bearer {login_response.json()['access_token']}"
+    }
+
+    # Create the customer's profile
+    profile_response = client.post(
+        "/customers",
+        headers=customer_headers,
+        json={
+            "name": "Payment Customer",
+            "phone": "0712345678",
+        },
+    )
+    assert profile_response.status_code == 201
+
+    # Create an order
+    order_response = client.post(
+        "/orders",
+        headers=customer_headers,
+        json={"order_date": "2026-12-08"},
+    )
+    assert order_response.status_code == 201
+
+    order_id = order_response.json()["order_id"]
+
+    # Log in as administrator
+    admin_headers = get_admin_auth_headers(client)
+
+    # Mark the order as paid
+    response = client.patch(
+        f"/orders/{order_id}/payment",
+        headers=admin_headers,
+    )
+
+    assert response.status_code == 200
+    assert response.json()["payment_status"] == "Paid"
+    assert response.json()["payment_method"] == "Cash on Delivery"
+
+def test_customer_cannot_mark_order_as_paid(client):
+    # Register a customer
+    register_response = client.post(
+        "/register",
+        json={
+            "email": "unauthorizedpayment@example.com",
+            "password": "CustomerPass123!",
+        },
+    )
+    assert register_response.status_code == 201
+
+    # Log in as the customer
+    login_response = client.post(
+        "/login",
+        data={
+            "username": "unauthorizedpayment@example.com",
+            "password": "CustomerPass123!",
+        },
+    )
+
+    customer_headers = {
+        "Authorization": f"Bearer {login_response.json()['access_token']}"
+    }
+
+    # Create the customer's profile
+    profile_response = client.post(
+        "/customers",
+        headers=customer_headers,
+        json={
+            "name": "Unauthorized Customer",
+            "phone": "0722222222",
+        },
+    )
+    assert profile_response.status_code == 201
+
+    # Create an order
+    order_response = client.post(
+        "/orders",
+        headers=customer_headers,
+        json={"order_date": "2026-12-08"},
+    )
+    assert order_response.status_code == 201
+
+    order_id = order_response.json()["order_id"]
+
+    # Customer attempts to mark their own order as paid
+    response = client.patch(
+        f"/orders/{order_id}/payment",
+        headers=customer_headers,
+    )
+
+    assert response.status_code == 403
+
+    # Confirm that the payment remains unpaid
+    order_check = client.get(
+        f"/orders/{order_id}",
+        headers=customer_headers,
+    )
+
+    assert order_check.status_code == 200
+    assert order_check.json()["payment_status"] == "Unpaid"

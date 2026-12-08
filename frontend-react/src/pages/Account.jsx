@@ -1,4 +1,3 @@
-
 import Admin from "./Admin";
 import { Link } from "react-router-dom";
 
@@ -31,9 +30,7 @@ function Account({
         <div className="section-heading">
           <span className="eyebrow">YOUR PURE STYLE ACCOUNT</span>
           <h2>Welcome to Your Space</h2>
-          <p>
-            Sign in or create an account to enjoy your shopping experience.
-          </p>
+          <p>Sign in or create an account to enjoy your shopping experience.</p>
         </div>
 
         {user ? (
@@ -69,22 +66,33 @@ function Account({
                 ) : (
                   <div className="orders-list">
                     {orders.map((order) => (
-                      <div
-                        className="content-card"
-                        key={order.order_id}
-                      >
+                      <div className="content-card" key={order.order_id}>
                         <h3>Order #{order.order_id}</h3>
 
                         <p>
-                          <strong>Order Date:</strong>{" "}
-                          {order.order_date}
+                          <strong>Order Date:</strong> {order.order_date}
+                        </p>
+
+                        <p>
+                          <strong>Payment Method:</strong>{" "}
+                          {order.payment_method || "Cash on Delivery"}
+                        </p>
+
+                        <p>
+                          <strong>Payment Status:</strong>{" "}
+                          {order.payment_status || "Unpaid"}
+                        </p>
+
+                        <p>
+                          <strong>Payment Information:</strong> Please pay when
+                          your order is delivered.
                         </p>
 
                         {order.items?.map((item) => {
                           const clothing = clothes.find(
                             (product) =>
                               (product.clothing_id ?? product.id) ===
-                              item.clothing_id
+                              item.clothing_id,
                           );
 
                           return (
@@ -96,13 +104,14 @@ function Account({
                               </p>
 
                               <p>
-                                <strong>Quantity:</strong>{" "}
-                                {item.quantity}
+                                <strong>Quantity:</strong> {item.quantity}
                               </p>
 
                               <p>
                                 <strong>Unit Price:</strong> KSh{" "}
-                                {Number(item.unit_price).toLocaleString("en-KE")}
+                                {Number(item.unit_price).toLocaleString(
+                                  "en-KE",
+                                )}
                               </p>
 
                               <p>
@@ -163,9 +172,7 @@ function Account({
                 <button
                   type="button"
                   className="toggle-password"
-                  onClick={() =>
-                    setShowLoginPassword(!showLoginPassword)
-                  }
+                  onClick={() => setShowLoginPassword(!showLoginPassword)}
                 >
                   {showLoginPassword ? "Hide" : "Show"}
                 </button>
@@ -213,9 +220,7 @@ function Account({
                 <button
                   type="button"
                   className="toggle-password"
-                  onClick={() =>
-                    setShowRegisterPassword(!showRegisterPassword)
-                  }
+                  onClick={() => setShowRegisterPassword(!showRegisterPassword)}
                 >
                   {showRegisterPassword ? "Hide" : "Show"}
                 </button>

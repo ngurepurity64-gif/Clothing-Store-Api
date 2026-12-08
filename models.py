@@ -44,6 +44,7 @@ class Customers(Base):
 
 
 
+
 # Orders table
 class Orders(Base):
     __tablename__ = "orders"
@@ -55,12 +56,28 @@ class Orders(Base):
         nullable=False
     )
     order_date = Column(Date, nullable=False)
+
     status = Column(
         String(20),
         nullable=False,
         default="Pending",
         server_default="Pending"
     )
+
+    payment_method = Column(
+        String(30),
+        nullable=False,
+        default="Cash on Delivery",
+        server_default="Cash on Delivery"
+    )
+
+    payment_status = Column(
+        String(20),
+        nullable=False,
+        default="Unpaid",
+        server_default="Unpaid"
+    )
+
     # Relationship with customer
     customer = relationship("Customers", back_populates="orders")
 
