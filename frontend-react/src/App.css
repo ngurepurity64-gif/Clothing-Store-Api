@@ -1090,3 +1090,34 @@ select:focus-visible {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Footer social media links */
+.footer-socials {
+  margin: 22px 0;
+}
+
+.footer-socials h3 {
+  margin-bottom: 14px;
+  font-size: 0.95rem;
+  color: #e9ddff;
+}
+
+.social-links {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+
+.social-links a {
+  color: #c5a9ff;
+  text-decoration: none;
+  font-size: 0.9rem;
+  transition: color 0.2s ease, transform 0.2s ease;
+}
+
+.social-links a:hover {
+  color: #ffffff;
+  transform: translateY(-2px);
+}

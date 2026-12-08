@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Numeric, Date, ForeignKey, Identity
+from sqlalchemy import Column, Integer, String, Numeric, Date, DateTime, ForeignKey, Identity
 from sqlalchemy.orm import declarative_base, relationship
 
 
@@ -63,7 +63,6 @@ class Orders(Base):
         default="Pending",
         server_default="Pending"
     )
-
     payment_method = Column(
         String(30),
         nullable=False,
@@ -76,6 +75,11 @@ class Orders(Base):
         nullable=False,
         default="Unpaid",
         server_default="Unpaid"
+    )
+
+    payment_confirmed_at = Column(
+        DateTime(timezone=True),
+        nullable=True
     )
 
     # Relationship with customer

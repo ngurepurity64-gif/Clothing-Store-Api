@@ -482,19 +482,61 @@ function App() {
         </Routes>
       </main>
 
-      <footer className="footer">
-        <Link className="brand-name" to="/">
-          PURE <span>STYLE</span>
-        </Link>
+<footer className="footer">
+  <Link className="brand-name" to="/">
+    PURE <span>STYLE</span>
+  </Link>
 
-        <p>Discover Your Style. Express Your Confidence.</p>
+  <p>Discover Your Style. Express Your Confidence.</p>
 
-        <small>
-          © {new Date().getFullYear()} PURE STYLE. All rights reserved.
-        </small>
-      </footer>
+  <div className="footer-socials">
+    <h3>Connect With Us</h3>
+
+    <div className="social-links">
+      <a
+        href="https://wa.me/254748588451"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Chat with PURE STYLE on WhatsApp"
+      >
+        WhatsApp
+      </a>
+
+      <a
+        href="https://x.com/RITAlove"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="PURE STYLE on X"
+      >
+        X (Twitter)
+      </a>
+
+      <a
+        href="https://instagram.com/RITAlove"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="PURE STYLE on Instagram"
+      >
+        Instagram
+      </a>
+
+      <a
+        href="https://www.tiktok.com/@RITAlove"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="PURE STYLE on TikTok"
+      >
+        TikTok
+      </a>
     </div>
-  );
+  </div>
+
+  <small>
+    © {new Date().getFullYear()} PURE STYLE. All rights reserved.
+  </small>
+</footer>
+      </div>
+    );
 }
 
 export default App;

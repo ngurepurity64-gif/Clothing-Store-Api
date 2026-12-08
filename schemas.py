@@ -1,6 +1,7 @@
 
 from datetime import date
 from decimal import Decimal
+from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, EmailStr, AliasPath, Field
 
@@ -82,6 +83,7 @@ class OrderResponse(BaseModel):
     status: str
     payment_method: str
     payment_status: str
+    payment_confirmed_at: datetime | None = None
     items: list[OrderItemResponse]
 
 # =========================

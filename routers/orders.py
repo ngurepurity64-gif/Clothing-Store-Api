@@ -10,7 +10,7 @@ from schemas import (
     OrderResponse,
 )
 from routers.auth import get_current_user
-
+from datetime import datetime, timezone
 
 router = APIRouter()
 
@@ -133,10 +133,14 @@ def mark_order_paid(
 
     order.payment_status = "Paid"
 
+    if order.payment_confirmed_at is None:
+        order.payment_confirmed_at = datetime.now(timezone.utc)
+
     db.commit()
     db.refresh(order)
 
     return order
+
 
 # POST - Add an item to an order
 @router.post(

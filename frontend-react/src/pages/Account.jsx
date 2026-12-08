@@ -83,6 +83,17 @@ function Account({
                           {order.payment_status || "Unpaid"}
                         </p>
 
+<p>
+  <strong>Payment Confirmed At:</strong>{" "}
+  {order.payment_confirmed_at
+    ? new Intl.DateTimeFormat("en-KE", {
+        dateStyle: "medium",
+        timeStyle: "short",
+        timeZone: "Africa/Nairobi",
+      }).format(new Date(order.payment_confirmed_at))
+    : "Awaiting payment confirmation"}
+</p>
+
                         <p>
                           <strong>Payment Information:</strong> Please pay when
                           your order is delivered.
