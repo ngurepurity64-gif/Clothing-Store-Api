@@ -83,16 +83,16 @@ function Account({
                           {order.payment_status || "Unpaid"}
                         </p>
 
-<p>
-  <strong>Payment Confirmed At:</strong>{" "}
-  {order.payment_confirmed_at
-    ? new Intl.DateTimeFormat("en-KE", {
-        dateStyle: "medium",
-        timeStyle: "short",
-        timeZone: "Africa/Nairobi",
-      }).format(new Date(order.payment_confirmed_at))
-    : "Awaiting payment confirmation"}
-</p>
+                        <p>
+                          <strong>Payment Confirmed At:</strong>{" "}
+                          {order.payment_confirmed_at
+                            ? new Intl.DateTimeFormat("en-KE", {
+                                dateStyle: "medium",
+                                timeStyle: "short",
+                                timeZone: "Africa/Nairobi",
+                              }).format(new Date(order.payment_confirmed_at))
+                            : "Awaiting payment confirmation"}
+                        </p>
 
                         <p>
                           <strong>Payment Information:</strong> Please pay when
@@ -194,53 +194,87 @@ function Account({
               </button>
             </form>
 
-            <form className="content-card" onSubmit={handleRegister}>
-              <h3>Create Account</h3>
+            
+<form className="content-card" onSubmit={handleRegister}>
+  <h3>Create Account</h3>
 
-              <label>Email Address</label>
-              <input
-                type="email"
-                required
-                value={registerForm.email}
-                onChange={(event) =>
-                  setRegisterForm({
-                    ...registerForm,
-                    email: event.target.value,
-                  })
-                }
-                placeholder="Enter your email"
-              />
+  <label>Full Name</label>
+  <input
+    type="text"
+    required
+    minLength="2"
+    maxLength="100"
+    value={registerForm.name}
+    onChange={(event) =>
+      setRegisterForm({
+        ...registerForm,
+        name: event.target.value,
+      })
+    }
+    placeholder="Enter your full name"
+  />
 
-              <label>Password</label>
+  <label>Phone Number</label>
+  <input
+    type="tel"
+    required
+    minLength="7"
+    maxLength="20"
+    value={registerForm.phone}
+    onChange={(event) =>
+      setRegisterForm({
+        ...registerForm,
+        phone: event.target.value,
+      })
+    }
+    placeholder="Enter your phone number"
+  />
 
-              <div className="password-input-wrapper">
-                <input
-                  type={showRegisterPassword ? "text" : "password"}
-                  required
-                  minLength="8"
-                  value={registerForm.password}
-                  onChange={(event) =>
-                    setRegisterForm({
-                      ...registerForm,
-                      password: event.target.value,
-                    })
-                  }
-                  placeholder="Create a password"
-                />
+  <label>Email Address</label>
+  <input
+    type="email"
+    required
+    value={registerForm.email}
+    onChange={(event) =>
+      setRegisterForm({
+        ...registerForm,
+        email: event.target.value,
+      })
+    }
+    placeholder="Enter your email"
+  />
 
-                <button
-                  type="button"
-                  className="toggle-password"
-                  onClick={() => setShowRegisterPassword(!showRegisterPassword)}
-                >
-                  {showRegisterPassword ? "Hide" : "Show"}
-                </button>
-              </div>
+  <label>Password</label>
 
-              <button className="form-button" type="submit">
-                Create Account
-              </button>
-            </form>
+  <div className="password-input-wrapper">
+    <input
+      type={showRegisterPassword ? "text" : "password"}
+      required
+      minLength="8"
+      value={registerForm.password}
+      onChange={(event) =>
+        setRegisterForm({
+          ...registerForm,
+          password: event.target.value,
+        })
+      }
+      placeholder="Create a password"
+    />
+
+    <button
+      type="button"
+      className="toggle-password"
+      onClick={() => setShowRegisterPassword(!showRegisterPassword)}
+    >
+      {showRegisterPassword ? "Hide" : "Show"}
+    </button>
+  </div>
+
+  <button className="form-button" type="submit">
+    Create Account
+  </button>
+</form>
+
           </div>
         )}
 
@@ -251,91 +285,66 @@ function Account({
         )}
       </section>
 
-      {/* Customer Item Request */}
-      {isCustomer && user && (
-        <section className="request-section" id="request-item">
-          <div className="section-heading">
-            <span className="eyebrow">WE WANT TO HEAR FROM YOU</span>
-            <h2>Request an Item</h2>
-            <p>Tell us what you'd love to see in our collection.</p>
-          </div>
+    
+{/* Customer Item Request */}
+{isCustomer && user && (
+  <section className="request-section" id="request-item">
+    <div className="section-heading">
+      <span className="eyebrow">WE WANT TO HEAR FROM YOU</span>
+      <h2>Request an Item</h2>
+      <p>Tell us what you'd love to see in our collection.</p>
+    </div>
 
-          <form
-            className="content-card request-form"
-            onSubmit={handleItemRequest}
-          >
-            <label>Item Name</label>
-            <input
-              required
-              value={requestForm.item_name}
-              onChange={(event) =>
-                setRequestForm({
-                  ...requestForm,
-                  item_name: event.target.value,
-                })
-              }
-              placeholder="What are you looking for?"
-            />
+    <form
+      className="content-card request-form"
+      onSubmit={handleItemRequest}
+    >
+      <label>Item Name</label>
+      <input
+        required
+        minLength="2"
+        value={requestForm.item_name}
+        onChange={(event) =>
+          setRequestForm({
+            ...requestForm,
+            item_name: event.target.value,
+          })
+        }
+        placeholder="What are you looking for?"
+      />
 
-            <label>Your Name</label>
-            <input
-              required
-              value={requestForm.customer_name}
-              onChange={(event) =>
-                setRequestForm({
-                  ...requestForm,
-                  customer_name: event.target.value,
-                })
-              }
-              placeholder="Enter your name"
-            />
+      <label>Quantity</label>
+      <input
+        required
+        type="number"
+        min="1"
+        value={requestForm.quantity}
+        onChange={(event) =>
+          setRequestForm({
+            ...requestForm,
+            quantity: Number(event.target.value),
+          })
+        }
+      />
 
-            <label>Phone Number</label>
-            <input
-              required
-              type="tel"
-              value={requestForm.customer_phone}
-              onChange={(event) =>
-                setRequestForm({
-                  ...requestForm,
-                  customer_phone: event.target.value,
-                })
-              }
-              placeholder="Enter your phone number"
-            />
+      <label>Description</label>
+      <textarea
+        value={requestForm.description}
+        onChange={(event) =>
+          setRequestForm({
+            ...requestForm,
+            description: event.target.value,
+          })
+        }
+        placeholder="Tell us more about the item..."
+      />
 
-            <label>Quantity</label>
-            <input
-              required
-              type="number"
-              min="1"
-              value={requestForm.quantity}
-              onChange={(event) =>
-                setRequestForm({
-                  ...requestForm,
-                  quantity: Number(event.target.value),
-                })
-              }
-            />
-
-            <label>Description</label>
-            <textarea
-              value={requestForm.description}
-              onChange={(event) =>
-                setRequestForm({
-                  ...requestForm,
-                  description: event.target.value,
-                })
-              }
-              placeholder="Tell us more about the item..."
-            />
-
-            <button className="form-button" type="submit">
-              Submit Request
-            </button>
-          </form>
-        </section>
-      )}
+      <button className="form-button" type="submit">
+        Submit Request
+      </button>
+    </form>
+  </section>
+)}
     </>
   );
 }

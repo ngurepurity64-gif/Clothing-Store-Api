@@ -10,7 +10,7 @@ from passlib.context import CryptContext
 from sqlalchemy.orm import Session
 
 from database import get_db
-from models import Users
+from models import Users, Customers
 from schemas import UserCreate, UserResponse
 
 
@@ -155,16 +155,37 @@ def register_user(
         role="customer"
     )
 
-    db.add(new_user)
-    db.commit()
-    db.refresh(new_user)
+    try:
+        db.add(new_user)
+
+        # Save the user temporarily to obtain their ID.
+        db.flush()
+
+        # Automatically create the linked customer profile.
+        new_customer = Customers(
+            name=user_data.name.strip(),
+            phone=user_data.phone.strip(),
+            user_id=new_user.id
+        )
+
+        db.add(new_customer)
+
+        # Save both records together.
+        db.commit()
+        db.refresh(new_user)
+
+    except Exception:
+        db.rollback()
+        raise
 
     return new_user
-
-def require_admin(current_user: Users = Depends(get_current_user)):
+def require_admin(
+    current_user: Users = Depends(get_current_user)
+):
     if current_user.role != "admin":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Administrator access required"
         )
+
     return current_user

@@ -1,3 +1,4 @@
+
 import os
 
 os.environ["TESTING"] = "1"
@@ -47,15 +48,47 @@ def client():
     Base.metadata.drop_all(bind=test_engine)
 
 
-def get_admin_auth_headers(client):
-    # Register a test user.
-    register_response = client.post(
+def register_test_customer(
+    client,
+    email="test@example.com",
+    password="TestPassword123!",
+    name="Test Customer",
+    phone="0712345678",
+):
+    return client.post(
         "/register",
         json={
-            "email": "test@example.com",
-            "password": "TestPassword123!",
+            "name": name,
+            "phone": phone,
+            "email": email,
+            "password": password,
         },
     )
+
+
+def get_customer_auth_headers(
+    client,
+    email="test@example.com",
+    password="TestPassword123!",
+):
+    login_response = client.post(
+        "/login",
+        data={
+            "username": email,
+            "password": password,
+        },
+    )
+
+    assert login_response.status_code == 200
+
+    token = login_response.json()["access_token"]
+
+    return {"Authorization": f"Bearer {token}"}
+
+
+def get_admin_auth_headers(client):
+    # Register a test user. Registration automatically creates a profile.
+    register_response = register_test_customer(client)
 
     assert register_response.status_code == 201
 
@@ -73,20 +106,7 @@ def get_admin_auth_headers(client):
     finally:
         db.close()
 
-    # Log in to receive an access token.
-    login_response = client.post(
-        "/login",
-        data={
-            "username": "test@example.com",
-            "password": "TestPassword123!",
-        },
-    )
-
-    assert login_response.status_code == 200
-
-    token = login_response.json()["access_token"]
-
-    return {"Authorization": f"Bearer {token}"}
+    return get_customer_auth_headers(client)
 
 
 def test_health_returns_200(client):
@@ -94,6 +114,37 @@ def test_health_returns_200(client):
 
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
+
+
+def test_registration_creates_customer_profile(client):
+    # Register a new customer.
+    register_response = register_test_customer(
+        client,
+        email="newcustomer@example.com",
+        name="New Customer",
+        phone="0712345678",
+    )
+
+    assert register_response.status_code == 201
+    assert register_response.json()["email"] == "newcustomer@example.com"
+    assert register_response.json()["role"] == "customer"
+
+    # Log in.
+    headers = get_customer_auth_headers(
+        client,
+        email="newcustomer@example.com",
+    )
+
+    # Retrieve the automatically created customer profile.
+    profile_response = client.get(
+        "/customers/me",
+        headers=headers,
+    )
+
+    assert profile_response.status_code == 200
+    assert profile_response.json()["name"] == "New Customer"
+    assert profile_response.json()["phone"] == "0712345678"
+    assert profile_response.json()["email"] == "newcustomer@example.com"
 
 
 def test_post_clothes_creates_item(client):
@@ -160,28 +211,21 @@ def test_unauthenticated_post_returns_401(client):
 
 
 def test_customer_cannot_add_clothes(client):
-    register_response = client.post(
-        "/register",
-        json={
-            "email": "customer@example.com",
-            "password": "CustomerPass123!",
-        },
+    register_response = register_test_customer(
+        client,
+        email="customer@example.com",
+        password="CustomerPass123!",
+        name="Regular Customer",
+        phone="0711111111",
     )
 
     assert register_response.status_code == 201
 
-    login_response = client.post(
-        "/login",
-        data={
-            "username": "customer@example.com",
-            "password": "CustomerPass123!",
-        },
+    headers = get_customer_auth_headers(
+        client,
+        email="customer@example.com",
+        password="CustomerPass123!",
     )
-
-    assert login_response.status_code == 200
-
-    token = login_response.json()["access_token"]
-    headers = {"Authorization": f"Bearer {token}"}
 
     response = client.post(
         "/clothes",
@@ -200,73 +244,47 @@ def test_customer_cannot_add_clothes(client):
 
 
 def test_customer_cannot_read_another_customers_order(client):
-    # Register two customers
-    client.post(
-        "/register",
-        json={
-            "email": "customer1@example.com",
-            "password": "CustomerPass123!",
-        },
+    # Register two customers. Both profiles are created automatically.
+    register1 = register_test_customer(
+        client,
+        email="customer1@example.com",
+        name="Customer One",
+        phone="0711111111",
     )
 
-    client.post(
-        "/register",
-        json={
-            "email": "customer2@example.com",
-            "password": "CustomerPass123!",
-        },
+    register2 = register_test_customer(
+        client,
+        email="customer2@example.com",
+        name="Customer Two",
+        phone="0722222222",
     )
 
-    # Log in as the first customer
-    login1 = client.post(
-        "/login",
-        data={
-            "username": "customer1@example.com",
-            "password": "CustomerPass123!",
-        },
-    )
-    headers1 = {
-        "Authorization": f"Bearer {login1.json()['access_token']}"
-    }
+    assert register1.status_code == 201
+    assert register2.status_code == 201
 
-    # Log in as the second customer
-    login2 = client.post(
-        "/login",
-        data={
-            "username": "customer2@example.com",
-            "password": "CustomerPass123!",
-        },
+    # Log in as both customers.
+    headers1 = get_customer_auth_headers(
+        client,
+        email="customer1@example.com",
     )
-    headers2 = {
-        "Authorization": f"Bearer {login2.json()['access_token']}"
-    }
 
-    # Create a customer profile for each user
-    profile1 = client.post(
-        "/customers",
-        headers=headers1,
-        json={"name": "Customer One", "phone": "0711111111"},
+    headers2 = get_customer_auth_headers(
+        client,
+        email="customer2@example.com",
     )
-    assert profile1.status_code == 201
 
-    profile2 = client.post(
-        "/customers",
-        headers=headers2,
-        json={"name": "Customer Two", "phone": "0722222222"},
-    )
-    assert profile2.status_code == 201
-
-    # Second customer creates an order
+    # Second customer creates an order using their automatic profile.
     order_response = client.post(
         "/orders",
         headers=headers2,
         json={"order_date": "2026-11-30"},
     )
+
     assert order_response.status_code == 201
 
     order_id = order_response.json()["order_id"]
 
-    # First customer tries to read the second customer's order
+    # First customer tries to read the second customer's order.
     response = client.get(
         f"/orders/{order_id}",
         headers=headers1,
@@ -274,8 +292,9 @@ def test_customer_cannot_read_another_customers_order(client):
 
     assert response.status_code == 403
 
+
 def test_admin_can_change_item_request_status(client):
-    # Create an item request
+    # Create an item request.
     request_response = client.post(
         "/item-requests",
         json={
@@ -289,14 +308,14 @@ def test_admin_can_change_item_request_status(client):
             "description": "Test request",
         },
     )
+
     assert request_response.status_code == 201
 
     request_id = request_response.json()["request_id"]
 
-    # Get administrator login details
     headers = get_admin_auth_headers(client)
 
-    # Administrator accepts the request
+    # Administrator accepts the request.
     response = client.patch(
         f"/item-requests/{request_id}",
         headers=headers,
@@ -311,6 +330,8 @@ def test_user_cannot_register_as_admin(client):
     response = client.post(
         "/register",
         json={
+            "name": "Fake Admin",
+            "phone": "0712345678",
             "email": "fakeadmin@example.com",
             "password": "AdminPass123!",
             "role": "admin",
@@ -322,7 +343,7 @@ def test_user_cannot_register_as_admin(client):
 
 
 def test_customer_cannot_change_item_request_status(client):
-    # Create an item request
+    # Create an item request.
     request_response = client.post(
         "/item-requests",
         json={
@@ -335,33 +356,29 @@ def test_customer_cannot_change_item_request_status(client):
             "quantity": 1,
         },
     )
+
     assert request_response.status_code == 201
 
     request_id = request_response.json()["request_id"]
 
-    # Register a normal customer
-    client.post(
-        "/register",
-        json={
-            "email": "statuscustomer@example.com",
-            "password": "CustomerPass123!",
-        },
+    # Register a normal customer.
+    register_response = register_test_customer(
+        client,
+        email="statuscustomer@example.com",
+        password="CustomerPass123!",
+        name="Status Customer",
+        phone="0722222222",
     )
 
-    # Log in as the customer
-    login = client.post(
-        "/login",
-        data={
-            "username": "statuscustomer@example.com",
-            "password": "CustomerPass123!",
-        },
+    assert register_response.status_code == 201
+
+    headers = get_customer_auth_headers(
+        client,
+        email="statuscustomer@example.com",
+        password="CustomerPass123!",
     )
 
-    headers = {
-        "Authorization": f"Bearer {login.json()['access_token']}"
-    }
-
-    # Customer attempts to change the request status
+    # Customer attempts to change the request status.
     response = client.patch(
         f"/item-requests/{request_id}",
         headers=headers,
@@ -370,55 +387,41 @@ def test_customer_cannot_change_item_request_status(client):
 
     assert response.status_code == 403
 
+
 def test_admin_can_mark_order_as_paid(client):
-    # Register a customer
-    register_response = client.post(
-        "/register",
-        json={
-            "email": "paymentcustomer@example.com",
-            "password": "CustomerPass123!",
-        },
+    # Register a customer. Their profile is created automatically.
+    register_response = register_test_customer(
+        client,
+        email="paymentcustomer@example.com",
+        password="CustomerPass123!",
+        name="Payment Customer",
+        phone="0712345678",
     )
+
     assert register_response.status_code == 201
 
-    # Log in as the customer
-    login_response = client.post(
-        "/login",
-        data={
-            "username": "paymentcustomer@example.com",
-            "password": "CustomerPass123!",
-        },
+    # Log in as the customer.
+    customer_headers = get_customer_auth_headers(
+        client,
+        email="paymentcustomer@example.com",
+        password="CustomerPass123!",
     )
 
-    customer_headers = {
-        "Authorization": f"Bearer {login_response.json()['access_token']}"
-    }
-
-    # Create the customer's profile
-    profile_response = client.post(
-        "/customers",
-        headers=customer_headers,
-        json={
-            "name": "Payment Customer",
-            "phone": "0712345678",
-        },
-    )
-    assert profile_response.status_code == 201
-
-    # Create an order
+    # Create an order using the automatic customer profile.
     order_response = client.post(
         "/orders",
         headers=customer_headers,
         json={"order_date": "2026-12-08"},
     )
+
     assert order_response.status_code == 201
 
     order_id = order_response.json()["order_id"]
 
-    # Log in as administrator
+    # Log in as administrator.
     admin_headers = get_admin_auth_headers(client)
 
-    # Mark the order as paid
+    # Mark the order as paid.
     response = client.patch(
         f"/orders/{order_id}/payment",
         headers=admin_headers,
@@ -427,53 +430,39 @@ def test_admin_can_mark_order_as_paid(client):
     assert response.status_code == 200
     assert response.json()["payment_status"] == "Paid"
     assert response.json()["payment_method"] == "Cash on Delivery"
+    assert response.json()["payment_confirmed_at"] is not None
+
 
 def test_customer_cannot_mark_order_as_paid(client):
-    # Register a customer
-    register_response = client.post(
-        "/register",
-        json={
-            "email": "unauthorizedpayment@example.com",
-            "password": "CustomerPass123!",
-        },
+    # Register a customer. Their profile is created automatically.
+    register_response = register_test_customer(
+        client,
+        email="unauthorizedpayment@example.com",
+        password="CustomerPass123!",
+        name="Unauthorized Customer",
+        phone="0722222222",
     )
+
     assert register_response.status_code == 201
 
-    # Log in as the customer
-    login_response = client.post(
-        "/login",
-        data={
-            "username": "unauthorizedpayment@example.com",
-            "password": "CustomerPass123!",
-        },
+    customer_headers = get_customer_auth_headers(
+        client,
+        email="unauthorizedpayment@example.com",
+        password="CustomerPass123!",
     )
 
-    customer_headers = {
-        "Authorization": f"Bearer {login_response.json()['access_token']}"
-    }
-
-    # Create the customer's profile
-    profile_response = client.post(
-        "/customers",
-        headers=customer_headers,
-        json={
-            "name": "Unauthorized Customer",
-            "phone": "0722222222",
-        },
-    )
-    assert profile_response.status_code == 201
-
-    # Create an order
+    # Create an order.
     order_response = client.post(
         "/orders",
         headers=customer_headers,
         json={"order_date": "2026-12-08"},
     )
+
     assert order_response.status_code == 201
 
     order_id = order_response.json()["order_id"]
 
-    # Customer attempts to mark their own order as paid
+    # Customer attempts to mark their own order as paid.
     response = client.patch(
         f"/orders/{order_id}/payment",
         headers=customer_headers,
@@ -481,7 +470,7 @@ def test_customer_cannot_mark_order_as_paid(client):
 
     assert response.status_code == 403
 
-    # Confirm that the payment remains unpaid
+    # Confirm that the payment remains unpaid.
     order_check = client.get(
         f"/orders/{order_id}",
         headers=customer_headers,
@@ -489,3 +478,4 @@ def test_customer_cannot_mark_order_as_paid(client):
 
     assert order_check.status_code == 200
     assert order_check.json()["payment_status"] == "Unpaid"
+    assert order_check.json()["payment_confirmed_at"] is None

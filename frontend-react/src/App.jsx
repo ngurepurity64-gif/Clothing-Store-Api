@@ -71,19 +71,18 @@ function App() {
     password: "",
   });
 
-  const [registerForm, setRegisterForm] = useState({
-    email: "",
-    password: "",
-  });
+ const [registerForm, setRegisterForm] = useState({
+  name: "",
+  phone: "",
+  email: "",
+  password: "",
+});
 
-  const [requestForm, setRequestForm] = useState({
-    item_name: "",
-    customer_name: "",
-    customer_phone: "",
-    quantity: 1,
-    description: "",
-  });
-
+ const [requestForm, setRequestForm] = useState({
+  item_name: "",
+  quantity: 1,
+  description: "",
+});
   const [addItemForm, setAddItemForm] = useState({
     name: "",
     brand: "",
@@ -206,22 +205,29 @@ function App() {
     }
   }
 
-  async function handleRegister(event) {
-    event.preventDefault();
-    setMessage("");
+async function handleRegister(event) {
+  event.preventDefault();
+  setMessage("");
 
-    try {
-      await apiRequest(`${API_BASE_URL}/register`, {
-        method: "POST",
-        body: JSON.stringify(registerForm),
-      });
+  try {
+    await apiRequest(`${API_BASE_URL}/register`, {
+      method: "POST",
+      body: JSON.stringify(registerForm),
+    });
 
-      setMessage("Account created! Please log in.");
-      setRegisterForm({ email: "", password: "" });
-    } catch (error) {
-      setMessage(error.message);
-    }
+    setMessage("Account created successfully! Please log in.");
+
+    setRegisterForm({
+      name: "",
+      phone: "",
+      email: "",
+      password: "",
+    });
+  } catch (error) {
+    setMessage(error.message);
   }
+}
+
 
   function handleLogout() {
     sessionStorage.removeItem("access_token");
@@ -229,76 +235,69 @@ function App() {
     setMessage("You have logged out.");
   }
 
-  async function startOrder(clothingId) {
-    if (!user) {
-      setMessage("Please log in to place your order.");
-      navigate("/account", {
-        state: { returnTo: "/shop" },
-      });
+async function startOrder(clothingId) {
+  if (!user) {
+    setMessage("Please log in to place your order.");
+    navigate("/account", {
+      state: { returnTo: "/shop" },
+    });
+    return;
+  }
+
+  if (!isCustomer) {
+    setMessage("Customer accounts are required to place orders.");
+    return;
+  }
+
+  const quantity = Number(
+    window.prompt("How many items would you like to order?", "1"),
+  );
+
+  if (!Number.isInteger(quantity) || quantity < 1) return;
+
+  try {
+    // Retrieve the customer's profile created during registration.
+    const customer = await apiRequest(`${API_BASE_URL}/customers/me`);
+
+    if (!customer) {
+      throw new Error("Customer profile not found. Please contact support.");
+    }
+
+    if (
+      !window.confirm(
+        "Payment method: Cash on Delivery.\n\nYou will pay when your order is delivered. Would you like to continue?",
+      )
+    ) {
       return;
     }
 
-    if (!isCustomer) {
-      setMessage("Customer accounts are required to place orders.");
-      return;
-    }
+    const order = await apiRequest(`${API_BASE_URL}/orders`, {
+      method: "POST",
+      body: JSON.stringify({
+        order_date: new Date().toISOString().split("T")[0],
+      }),
+    });
 
-    const quantity = Number(
-      window.prompt("How many items would you like to order?", "1"),
+    await apiRequest(`${API_BASE_URL}/orders/${order.order_id}/items`, {
+      method: "POST",
+      body: JSON.stringify({
+        clothing_id: clothingId,
+        quantity,
+      }),
+    });
+
+    setMessage(
+      `Order #${order.order_id} placed successfully! Payment: Cash on Delivery. Please pay when your order is delivered.`,
     );
 
-    if (!Number.isInteger(quantity) || quantity < 1) return;
+    await loadClothes();
+    await loadCustomerOrders();
 
-    try {
-      let customer;
-      try {
-        customer = await apiRequest(`${API_BASE_URL}/customers/me`);
-      } catch (error) {
-        if (error.message !== "Customer profile not found") {
-          throw error;
-        }
-
-        const name = window.prompt("Enter your full name:");
-        const phone = window.prompt("Enter your phone number:");
-
-        if (!name || !phone) return;
-
-        customer = await apiRequest(`${API_BASE_URL}/customers`, {
-          method: "POST",
-          body: JSON.stringify({ name, phone }),
-        });
-      }
-      if (
-        !window.confirm(
-          "Payment method: Cash on Delivery.\n\nYou will pay when your order is delivered. Would you like to continue?",
-        )
-      ) {
-        return;
-      }
-      const order = await apiRequest(`${API_BASE_URL}/orders`, {
-        method: "POST",
-        body: JSON.stringify({
-          order_date: new Date().toISOString().split("T")[0],
-        }),
-      });
-
-      await apiRequest(`${API_BASE_URL}/orders/${order.order_id}/items`, {
-        method: "POST",
-        body: JSON.stringify({
-          clothing_id: clothingId,
-          quantity,
-        }),
-      });
-      setMessage(
-        `Order #${order.order_id} placed successfully! Payment: Cash on Delivery. Please pay when your order is delivered.`,
-      );
-
-      await loadClothes();
-      await loadCustomerOrders();
-    } catch (error) {
-      setMessage(`Order failed: ${error.message}`);
-    }
+  } catch (error) {
+    setMessage(`Order failed: ${error.message}`);
   }
+}
+
 
   async function handleAddItem(event) {
     event.preventDefault();
@@ -330,32 +329,43 @@ function App() {
     }
   }
 
-  async function handleItemRequest(event) {
-    event.preventDefault();
-    setMessage("");
+  
+async function handleItemRequest(event) {
+  event.preventDefault();
+  setMessage("");
 
-    try {
-      await apiRequest(REQUESTS_URL, {
-        method: "POST",
-        body: JSON.stringify({
-          ...requestForm,
-          quantity: Number(requestForm.quantity),
-        }),
-      });
-
-      setMessage("Your item request has been submitted!");
-
-      setRequestForm({
-        item_name: "",
-        customer_name: "",
-        customer_phone: "",
-        quantity: 1,
-        description: "",
-      });
-    } catch (error) {
-      setMessage(error.message);
+  try {
+    if (!user || !isCustomer) {
+      throw new Error(
+        "Please log in with your customer account to submit an item request."
+      );
     }
+
+    // Get the name and phone number saved during registration.
+    const customer = await apiRequest(`${API_BASE_URL}/customers/me`);
+
+    await apiRequest(REQUESTS_URL, {
+      method: "POST",
+      body: JSON.stringify({
+        ...requestForm,
+        customer_name: customer.name,
+        customer_phone: customer.phone,
+        quantity: Number(requestForm.quantity),
+      }),
+    });
+
+    setMessage("Your item request has been submitted!");
+
+    setRequestForm({
+      item_name: "",
+      quantity: 1,
+      description: "",
+    });
+  } catch (error) {
+    setMessage(error.message);
   }
+}
+
 
   async function updateRequestStatus(requestId, status) {
     try {
