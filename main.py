@@ -1,9 +1,8 @@
 import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from database import engine
-from models import Base
-from routers import auth, clothes, customers, orders, item_requests
+
+from routers import auth, clothes, customers, orders, item_requests,store_features
 
 
 app = FastAPI(
@@ -11,9 +10,6 @@ app = FastAPI(
     description="API for managing clothes, customers, and orders.",
     version="1.0.0",
 )
-# Create missing database tables outside the test environment
-if os.getenv("TESTING") != "1":
-    Base.metadata.create_all(bind=engine)
 
 app.add_middleware(
     CORSMiddleware,
@@ -38,3 +34,4 @@ app.include_router(clothes.router)
 app.include_router(customers.router)
 app.include_router(orders.router)
 app.include_router(item_requests.router)
+app.include_router(store_features.router)

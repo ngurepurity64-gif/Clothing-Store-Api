@@ -11,7 +11,7 @@ from sqlalchemy.pool import StaticPool
 
 from main import app
 from database import get_db
-from models import Base, Users
+from models import Base, Users, Clothes, InventoryMovements
 
 
 # Use a separate in-memory database for tests.
@@ -165,7 +165,7 @@ def test_post_clothes_creates_item(client):
 
     assert response.status_code == 201
     assert response.json()["name"] == "Test Shirt"
-    assert response.json()["quantity"] == 5
+    assert response.json()["quantity"] == 0
     assert "clothing_id" in response.json()
 
 
@@ -479,3 +479,61 @@ def test_customer_cannot_mark_order_as_paid(client):
     assert order_check.status_code == 200
     assert order_check.json()["payment_status"] == "Unpaid"
     assert order_check.json()["payment_confirmed_at"] is None
+def test_admin_can_restock_product_and_record_movement(client):
+    headers = get_admin_auth_headers(client)
+
+    # Create a product. New products must start with zero stock.
+    product_response = client.post(
+        "/clothes",
+        headers=headers,
+        json={
+            "name": "Inventory Test Shirt",
+            "brand": "PURE STYLE",
+            "color": "Black",
+            "size": "M",
+            "quantity": 20,
+            "price": "1500.00",
+        },
+    )
+
+    assert product_response.status_code == 201
+
+    clothing_id = product_response.json()["clothing_id"]
+    assert product_response.json()["quantity"] == 0
+
+    # Restock the product.
+   # Restock the product.
+    response = client.post(
+    f"/clothes/{clothing_id}/inventory",
+    headers=headers,
+    json={
+        "quantity_change": 10,
+        "reason": "restock",
+        "notes": "Initial stock",
+    },
+    )
+
+    assert response.status_code == 200
+
+    # Verify the actual product stock and movement record.
+    db = TestingSessionLocal()
+
+    try:
+        product = db.query(Clothes).filter(
+            Clothes.clothing_id == clothing_id
+        ).first()
+
+        movement = db.query(InventoryMovements).filter(
+            InventoryMovements.clothing_id == clothing_id
+        ).first()
+
+        assert product.quantity == 10
+        assert movement is not None
+        assert movement.quantity_before == 0
+        assert movement.quantity_change == 10
+        assert movement.quantity_after == 10
+        assert movement.reason == "restock"
+        assert movement.notes == "Initial stock"
+
+    finally:
+        db.close()

@@ -1,3 +1,4 @@
+
 import {
   Link,
   Routes,
@@ -13,6 +14,8 @@ import Home from "./pages/Home";
 import Shop from "./pages/Shop";
 import Account from "./pages/Account";
 import Admin from "./pages/Admin";
+import Checkout from "./pages/Checkout";
+import OrderConfirmation from "./pages/OrderConfirmation";
 
 const API_BASE_URL = "https://pure-style-api-core.onrender.com";
 const REQUESTS_URL = `${API_BASE_URL}/item-requests`;
@@ -43,18 +46,147 @@ async function apiRequest(url, options = {}) {
   });
 
   const data = await response.json().catch(() => ({}));
+
   if (!response.ok) {
-    const errorDetail = data.detail || data.message || "Something went wrong.";
-
-    const errorMessage =
-      typeof errorDetail === "object"
-        ? JSON.stringify(errorDetail)
-        : errorDetail;
-
-    throw new Error(errorMessage);
+    const detail = data.detail || data.message || "Something went wrong.";
+    throw new Error(
+      typeof detail === "object" ? JSON.stringify(detail) : detail
+    );
   }
 
   return data;
+}
+
+function readSavedCart() {
+  try {
+    const saved = localStorage.getItem("pure_style_cart");
+    const parsed = saved ? JSON.parse(saved) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function CartPage({ cart, updateCartQuantity, removeFromCart, navigate }) {
+  const total = cart.reduce(
+    (sum, item) => sum + Number(item.price) * item.cartQuantity,
+    0
+  );
+
+  return (
+    <section className="cart-section">
+      <div className="section-heading">
+        <span className="eyebrow">YOUR SELECTED PIECES</span>
+        <h2>Shopping Cart</h2>
+        <p>Review your selections before checkout.</p>
+      </div>
+
+      {cart.length === 0 ? (
+        <div className="content-card cart-empty">
+          <h3>Your cart is waiting for something special.</h3>
+          <p>You haven't added any pieces yet.</p>
+          <Link to="/shop" className="form-button">
+            Explore Collection
+          </Link>
+        </div>
+      ) : (
+        <>
+          <div className="cart-layout">
+            <div className="cart-items">
+              {cart.map((item) => (
+                <article className="content-card cart-item" key={item.clothing_id}>
+                  <div className="cart-item-details">
+                    <h3>{item.name}</h3>
+                    {item.brand && <p>{item.brand}</p>}
+                    <strong>{formatPrice(item.price)}</strong>
+                    <p>{item.quantity} available in stock</p>
+                  </div>
+
+                  <div className="cart-item-actions">
+                    <div className="quantity-control">
+                      <button
+                        type="button"
+                        aria-label={`Decrease ${item.name} quantity`}
+                        disabled={item.cartQuantity <= 1}
+                        onClick={() =>
+                          updateCartQuantity(
+                            item.clothing_id,
+                            item.cartQuantity - 1
+                          )
+                        }
+                      >
+                        −
+                      </button>
+
+                      <span>{item.cartQuantity}</span>
+
+                      <button
+                        type="button"
+                        aria-label={`Increase ${item.name} quantity`}
+                        disabled={item.cartQuantity >= item.quantity}
+                        onClick={() =>
+                          updateCartQuantity(
+                            item.clothing_id,
+                            item.cartQuantity + 1
+                          )
+                        }
+                      >
+                        +
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      className="remove-cart-item"
+                      onClick={() => removeFromCart(item.clothing_id)}
+                    >
+                      Remove
+                    </button>
+                  </div>
+
+                  <p className="cart-subtotal">
+                    Subtotal:{" "}
+                    <strong>
+                      {formatPrice(Number(item.price) * item.cartQuantity)}
+                    </strong>
+                  </p>
+                </article>
+              ))}
+            </div>
+
+            <aside className="content-card cart-summary">
+              <span className="eyebrow">ORDER SUMMARY</span>
+              <h3>Your Total</h3>
+
+              <div className="cart-summary-row">
+                <span>Items</span>
+                <span>
+                  {cart.reduce((sum, item) => sum + item.cartQuantity, 0)}
+                </span>
+              </div>
+
+              <div className="cart-summary-row cart-total">
+                <strong>Total</strong>
+                <strong>{formatPrice(total)}</strong>
+              </div>
+
+              <button
+                type="button"
+                className="form-button"
+                onClick={() => navigate("/checkout")}
+              >
+                Proceed to Checkout
+              </button>
+
+              <Link to="/shop" className="continue-shopping">
+                Continue Shopping
+              </Link>
+            </aside>
+          </div>
+        </>
+      )}
+    </section>
+  );
 }
 
 function App() {
@@ -66,23 +198,26 @@ function App() {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
 
+  const [cart, setCart] = useState(readSavedCart);
+
   const [loginForm, setLoginForm] = useState({
     email: "",
     password: "",
   });
 
- const [registerForm, setRegisterForm] = useState({
-  name: "",
-  phone: "",
-  email: "",
-  password: "",
-});
+  const [registerForm, setRegisterForm] = useState({
+    name: "",
+    phone: "",
+    email: "",
+    password: "",
+  });
 
- const [requestForm, setRequestForm] = useState({
-  item_name: "",
-  quantity: 1,
-  description: "",
-});
+  const [requestForm, setRequestForm] = useState({
+    item_name: "",
+    quantity: 1,
+    description: "",
+  });
+
   const [addItemForm, setAddItemForm] = useState({
     name: "",
     brand: "",
@@ -101,6 +236,85 @@ function App() {
 
   const isAdmin = user?.role === "admin";
   const isCustomer = user?.role === "customer";
+
+  const cartCount = cart.reduce(
+    (sum, item) => sum + item.cartQuantity,
+    0
+  );
+
+  useEffect(() => {
+    localStorage.setItem("pure_style_cart", JSON.stringify(cart));
+  }, [cart]);
+
+  function addToCart(product) {
+    const clothingId = product.clothing_id ?? product.id;
+    const stock = Number(product.quantity);
+
+    if (!clothingId || !Number.isInteger(stock) || stock < 1) {
+      setMessage("This item is currently unavailable.");
+      return;
+    }
+
+    setCart((currentCart) => {
+      const existing = currentCart.find(
+        (item) => item.clothing_id === clothingId
+      );
+
+      if (existing) {
+        if (existing.cartQuantity >= stock) {
+          setMessage("You have reached the available stock for this item.");
+          return currentCart;
+        }
+
+        return currentCart.map((item) =>
+          item.clothing_id === clothingId
+            ? { ...item, cartQuantity: item.cartQuantity + 1, quantity: stock }
+            : item
+        );
+      }
+
+      return [
+        ...currentCart,
+        {
+          ...product,
+          clothing_id: clothingId,
+          cartQuantity: 1,
+        },
+      ];
+    });
+
+    setMessage(`${product.name || "Item"} added to your cart.`);
+  }
+
+  function updateCartQuantity(clothingId, newQuantity) {
+    const product = clothes.find(
+      (item) => (item.clothing_id ?? item.id) === clothingId
+    );
+
+    const stock = Number(product?.quantity ?? 0);
+
+    if (!Number.isInteger(newQuantity) || newQuantity < 1) return;
+
+    if (newQuantity > stock) {
+      setMessage(`Only ${stock} of this item are currently available.`);
+      return;
+    }
+
+    setCart((currentCart) =>
+      currentCart.map((item) =>
+        item.clothing_id === clothingId
+          ? { ...item, cartQuantity: newQuantity, quantity: stock }
+          : item
+      )
+    );
+  }
+
+  function removeFromCart(clothingId) {
+    setCart((currentCart) =>
+      currentCart.filter((item) => item.clothing_id !== clothingId)
+    );
+    setMessage("Item removed from your cart.");
+  }
 
   async function loadClothes() {
     try {
@@ -142,6 +356,7 @@ function App() {
       setMessage(`Unable to load management data: ${error.message}`);
     }
   }
+
   async function loadCustomerOrders() {
     if (!isCustomer) return;
 
@@ -152,6 +367,7 @@ function App() {
       setMessage(`Unable to load your orders: ${error.message}`);
     }
   }
+
   useEffect(() => {
     loadClothes();
     loadCurrentUser();
@@ -197,107 +413,136 @@ function App() {
       setMessage("Welcome back! You are logged in.");
 
       if (currentUser.role === "customer" && location.state?.returnTo) {
-        const returnTo = location.state.returnTo;
-        navigate(returnTo, { replace: true });
+        navigate(location.state.returnTo, { replace: true });
       }
     } catch (error) {
       setMessage(error.message);
     }
   }
 
-async function handleRegister(event) {
-  event.preventDefault();
-  setMessage("");
+  async function handleRegister(event) {
+    event.preventDefault();
+    setMessage("");
 
-  try {
-    await apiRequest(`${API_BASE_URL}/register`, {
-      method: "POST",
-      body: JSON.stringify(registerForm),
-    });
+    try {
+      await apiRequest(`${API_BASE_URL}/register`, {
+        method: "POST",
+        body: JSON.stringify(registerForm),
+      });
 
-    setMessage("Account created successfully! Please log in.");
+      setMessage("Account created successfully! Please log in.");
 
-    setRegisterForm({
-      name: "",
-      phone: "",
-      email: "",
-      password: "",
-    });
-  } catch (error) {
-    setMessage(error.message);
+      setRegisterForm({
+        name: "",
+        phone: "",
+        email: "",
+        password: "",
+      });
+    } catch (error) {
+      setMessage(error.message);
+    }
   }
-}
-
 
   function handleLogout() {
     sessionStorage.removeItem("access_token");
     setUser(null);
     setMessage("You have logged out.");
   }
+async function handleCheckout(checkoutData) {
+  const token = getToken();
 
-async function startOrder(clothingId) {
-  if (!user) {
-    setMessage("Please log in to place your order.");
+  if (!token) {
     navigate("/account", {
-      state: { returnTo: "/shop" },
+      state: { returnTo: "/checkout" },
     });
     return;
   }
 
-  if (!isCustomer) {
-    setMessage("Customer accounts are required to place orders.");
-    return;
+  const response = await fetch(`${API_BASE_URL}/orders/checkout`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...getAuthHeaders(),
+    },
+    body: JSON.stringify(checkoutData),
+  });
+
+  const result = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(
+      result.detail || "Your order could not be placed. Please try again."
+    );
   }
 
-  const quantity = Number(
-    window.prompt("How many items would you like to order?", "1"),
-  );
+  // Clear the cart only after the backend confirms the order.
+  setCart([]);
+  localStorage.removeItem("pure_style_cart");
 
-  if (!Number.isInteger(quantity) || quantity < 1) return;
+ setMessage(
+  `Order #${result.order_id} placed successfully! Payment is due on delivery.`
+);
 
-  try {
-    // Retrieve the customer's profile created during registration.
-    const customer = await apiRequest(`${API_BASE_URL}/customers/me`);
+// Refresh stock and customer order information.
+await loadClothes();
+await loadCustomerOrders();
 
-    if (!customer) {
-      throw new Error("Customer profile not found. Please contact support.");
-    }
+// Display the order confirmation.
+navigate("/order-confirmation", {
+  replace: true,
+  state: { order: result },
+});
 
-    if (
-      !window.confirm(
-        "Payment method: Cash on Delivery.\n\nYou will pay when your order is delivered. Would you like to continue?",
-      )
-    ) {
+return result;
+}
+  async function startOrder(clothingId) {
+    if (!user) {
+      setMessage("Please log in to place your order.");
+      navigate("/account", { state: { returnTo: "/shop" } });
       return;
     }
 
-    const order = await apiRequest(`${API_BASE_URL}/orders`, {
-      method: "POST",
-      body: JSON.stringify({
-        order_date: new Date().toISOString().split("T")[0],
-      }),
-    });
+    if (!isCustomer) {
+      setMessage("Customer accounts are required to place orders.");
+      return;
+    }
 
-    await apiRequest(`${API_BASE_URL}/orders/${order.order_id}/items`, {
-      method: "POST",
-      body: JSON.stringify({
-        clothing_id: clothingId,
-        quantity,
-      }),
-    });
-
-    setMessage(
-      `Order #${order.order_id} placed successfully! Payment: Cash on Delivery. Please pay when your order is delivered.`,
+    const quantity = Number(
+      window.prompt("How many items would you like to order?", "1")
     );
 
-    await loadClothes();
-    await loadCustomerOrders();
+    if (!Number.isInteger(quantity) || quantity < 1) return;
 
-  } catch (error) {
-    setMessage(`Order failed: ${error.message}`);
+    try {
+      await apiRequest(`${API_BASE_URL}/customers/me`);
+
+      if (
+        !window.confirm(
+          "Payment method: Cash on Delivery.\n\nYou will pay when your order is delivered. Would you like to continue?"
+        )
+      ) {
+        return;
+      }
+
+      const order = await apiRequest(`${API_BASE_URL}/orders`, {
+        method: "POST",
+        body: JSON.stringify({
+          order_date: new Date().toISOString().split("T")[0],
+        }),
+      });
+
+      await apiRequest(`${API_BASE_URL}/orders/${order.order_id}/items`, {
+        method: "POST",
+        body: JSON.stringify({ clothing_id: clothingId, quantity }),
+      });
+
+      setMessage(`Order #${order.order_id} placed successfully!`);
+      await loadClothes();
+      await loadCustomerOrders();
+    } catch (error) {
+      setMessage(`Order failed: ${error.message}`);
+    }
   }
-}
-
 
   async function handleAddItem(event) {
     event.preventDefault();
@@ -329,43 +574,38 @@ async function startOrder(clothingId) {
     }
   }
 
-  
-async function handleItemRequest(event) {
-  event.preventDefault();
-  setMessage("");
+  async function handleItemRequest(event) {
+    event.preventDefault();
+    setMessage("");
 
-  try {
-    if (!user || !isCustomer) {
-      throw new Error(
-        "Please log in with your customer account to submit an item request."
-      );
+    try {
+      if (!user || !isCustomer) {
+        throw new Error("Please log in with your customer account.");
+      }
+
+      const customer = await apiRequest(`${API_BASE_URL}/customers/me`);
+
+      await apiRequest(REQUESTS_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          ...requestForm,
+          customer_name: customer.name,
+          customer_phone: customer.phone,
+          quantity: Number(requestForm.quantity),
+        }),
+      });
+
+      setMessage("Your item request has been submitted!");
+
+      setRequestForm({
+        item_name: "",
+        quantity: 1,
+        description: "",
+      });
+    } catch (error) {
+      setMessage(error.message);
     }
-
-    // Get the name and phone number saved during registration.
-    const customer = await apiRequest(`${API_BASE_URL}/customers/me`);
-
-    await apiRequest(REQUESTS_URL, {
-      method: "POST",
-      body: JSON.stringify({
-        ...requestForm,
-        customer_name: customer.name,
-        customer_phone: customer.phone,
-        quantity: Number(requestForm.quantity),
-      }),
-    });
-
-    setMessage("Your item request has been submitted!");
-
-    setRequestForm({
-      item_name: "",
-      quantity: 1,
-      description: "",
-    });
-  } catch (error) {
-    setMessage(error.message);
   }
-}
-
 
   async function updateRequestStatus(requestId, status) {
     try {
@@ -388,7 +628,6 @@ async function handleItemRequest(event) {
       });
 
       await loadAdminData();
-
       setMessage(`Order #${orderId} has been marked as paid.`);
     } catch (error) {
       setMessage(`Unable to update payment: ${error.message}`);
@@ -403,7 +642,6 @@ async function handleItemRequest(event) {
             WELCOME TO PURE STYLE ✦ DISCOVER YOUR STYLE ✦ WELCOME TO PURE STYLE
             ✦ DISCOVER YOUR STYLE ✦
           </span>
-
           <span aria-hidden="true">
             WELCOME TO PURE STYLE ✦ DISCOVER YOUR STYLE ✦ WELCOME TO PURE STYLE
             ✦ DISCOVER YOUR STYLE ✦
@@ -419,8 +657,8 @@ async function handleItemRequest(event) {
         <nav>
           <Link to="/">Home</Link>
           <Link to="/shop">Collection</Link>
+          <Link to="/cart">Cart ({cartCount})</Link>
           <Link to="/account">My Account</Link>
-
           {isAdmin && <Link to="/admin">Admin Dashboard</Link>}
         </nav>
 
@@ -436,15 +674,42 @@ async function handleItemRequest(event) {
           <Route
             path="/shop"
             element={
-              <Shop
-                clothes={clothes}
-                loading={loading}
-                onOrder={startOrder}
-                message={message}
-              />
+             <Shop
+  clothes={clothes}
+  loading={loading}
+  onAddToCart={addToCart}
+  message={message}
+/>
+
             }
           />
 
+          <Route
+            path="/cart"
+            element={
+              <CartPage
+                cart={cart}
+                updateCartQuantity={updateCartQuantity}
+                removeFromCart={removeFromCart}
+                navigate={navigate}
+              />
+            }
+          />
+<Route
+  path="/checkout"
+  element={
+    <Checkout
+      cart={cart}
+      user={user}
+      onPlaceOrder={handleCheckout}
+      message={message}
+    />
+  }
+/>
+<Route
+  path="/order-confirmation"
+  element={<OrderConfirmation />}
+/>
           <Route
             path="/account"
             element={
@@ -492,61 +757,29 @@ async function handleItemRequest(event) {
         </Routes>
       </main>
 
-<footer className="footer">
-  <Link className="brand-name" to="/">
-    PURE <span>STYLE</span>
-  </Link>
+      <footer className="footer">
+        <Link className="brand-name" to="/">
+          PURE <span>STYLE</span>
+        </Link>
 
-  <p>Discover Your Style. Express Your Confidence.</p>
+        <p>Discover Your Style. Express Your Confidence.</p>
 
-  <div className="footer-socials">
-    <h3>Connect With Us</h3>
+        <div className="footer-socials">
+          <h3>Connect With Us</h3>
+          <div className="social-links">
+            <a href="https://wa.me/254748588451" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+            <a href="https://x.com/RITAlove" target="_blank" rel="noopener noreferrer">X (Twitter)</a>
+            <a href="https://instagram.com/RITAlove" target="_blank" rel="noopener noreferrer">Instagram</a>
+            <a href="https://www.tiktok.com/@RITAlove" target="_blank" rel="noopener noreferrer">TikTok</a>
+          </div>
+        </div>
 
-    <div className="social-links">
-      <a
-        href="https://wa.me/254748588451"
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="Chat with PURE STYLE on WhatsApp"
-      >
-        WhatsApp
-      </a>
-
-      <a
-        href="https://x.com/RITAlove"
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="PURE STYLE on X"
-      >
-        X (Twitter)
-      </a>
-
-      <a
-        href="https://instagram.com/RITAlove"
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="PURE STYLE on Instagram"
-      >
-        Instagram
-      </a>
-
-      <a
-        href="https://www.tiktok.com/@RITAlove"
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="PURE STYLE on TikTok"
-      >
-        TikTok
-      </a>
+        <small>
+          © {new Date().getFullYear()} PURE STYLE. All rights reserved.
+        </small>
+      </footer>
     </div>
-  </div>
-
-  <small>
-    © {new Date().getFullYear()} PURE STYLE. All rights reserved.
-  </small>
-</footer>
-      </div>
-    );
+  );
 }
 
 export default App;
