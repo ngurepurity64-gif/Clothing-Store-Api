@@ -1,11 +1,23 @@
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.exc import IntegrityError
 from pydantic import BaseModel, Field, field_validator
 
 from database import get_db
-from models import Clothes, Users, OrderItems
-from schemas import ClothesCreate, ClothesResponse
+from models import (
+    Clothes,
+    Users,
+    OrderItems,
+    ClothingVariants,
+    InventoryMovements,
+)
+from schemas import (
+    ClothesCreate,
+    ClothesResponse,
+    ClothingVariantCreate,
+    ClothingVariantUpdate,
+)
 from routers.auth import require_admin
 from inventory import record_stock_movement
 
@@ -26,13 +38,21 @@ class StockAdjustment(BaseModel):
         return value
 
 
-# GET all clothes - Public access
+# =====================================================
+# GET ALL PRODUCTS - PUBLIC
+# =====================================================
 @router.get("/clothes", response_model=list[ClothesResponse])
 def get_clothes(db: Session = Depends(get_db)):
-    return db.query(Clothes).all()
+    return (
+        db.query(Clothes)
+        .options(selectinload(Clothes.variants))
+        .all()
+    )
 
+# =====================================================
+# GET ONE PRODUCT - PUBLIC
+# =====================================================
 
-# GET one clothing item - Public access
 @router.get("/clothes/{clothing_id}", response_model=ClothesResponse)
 def get_clothing(
     clothing_id: int,
@@ -51,7 +71,10 @@ def get_clothing(
     return clothing
 
 
-# POST - Add new clothes - Admin only
+# =====================================================
+# CREATE PRODUCT - ADMIN
+# =====================================================
+
 @router.post(
     "/clothes",
     response_model=ClothesResponse,
@@ -68,6 +91,7 @@ def create_clothes(
         color=clothes_data.color,
         size=clothes_data.size,
         category=clothes_data.category,
+        department=clothes_data.department,
         description=clothes_data.description,
         quantity=0,
         price=clothes_data.price,
@@ -81,7 +105,10 @@ def create_clothes(
     return new_clothes
 
 
-# PUT - Update clothing details - Admin only
+# =====================================================
+# UPDATE PRODUCT DETAILS - ADMIN
+# =====================================================
+
 @router.put(
     "/clothes/{clothing_id}",
     response_model=ClothesResponse
@@ -113,6 +140,7 @@ def update_clothing(
     clothing.color = clothes_data.color
     clothing.size = clothes_data.size
     clothing.category = clothes_data.category
+    clothing.department = clothes_data.department
     clothing.description = clothes_data.description
     clothing.price = clothes_data.price
     clothing.image_url = clothes_data.image_url
@@ -123,7 +151,230 @@ def update_clothing(
     return clothing
 
 
-# POST - Adjust inventory - Admin only
+# =====================================================
+# CREATE PRODUCT SIZE VARIANT - ADMIN
+# =====================================================
+
+@router.post(
+    "/clothes/{clothing_id}/variants",
+    status_code=status.HTTP_201_CREATED
+)
+def create_clothing_variant(
+    clothing_id: int,
+    variant_data: ClothingVariantCreate,
+    db: Session = Depends(get_db),
+    current_user: Users = Depends(require_admin)
+):
+    clothing = db.query(Clothes).filter(
+        Clothes.clothing_id == clothing_id
+    ).first()
+
+    if clothing is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Clothing item not found."
+        )
+
+    size = variant_data.size.strip()
+
+    if not size:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Size cannot be empty."
+        )
+
+    existing_variant = db.query(ClothingVariants).filter(
+        ClothingVariants.clothing_id == clothing_id,
+        ClothingVariants.size.ilike(size)
+    ).first()
+
+    if existing_variant:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This size already exists for this product."
+        )
+
+    new_variant = ClothingVariants(
+        clothing_id=clothing_id,
+        size=size,
+        quantity=0,
+        is_active=1 if variant_data.is_active else 0
+    )
+
+    try:
+        db.add(new_variant)
+        db.commit()
+        db.refresh(new_variant)
+
+        return {
+            "message": "Product size created successfully. Add stock separately.",
+            "variant_id": new_variant.variant_id,
+            "clothing_id": new_variant.clothing_id,
+            "size": new_variant.size,
+            "quantity": new_variant.quantity,
+            "is_active": bool(new_variant.is_active)
+        }
+
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This size already exists for this product."
+        )
+
+    except Exception:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Could not create product size."
+        )
+
+
+# =====================================================
+# UPDATE PRODUCT SIZE STATUS - ADMIN
+# =====================================================
+
+@router.put("/clothes/{clothing_id}/variants/{variant_id}")
+def update_clothing_variant(
+    clothing_id: int,
+    variant_id: int,
+    variant_data: ClothingVariantUpdate,
+    db: Session = Depends(get_db),
+    current_user: Users = Depends(require_admin)
+):
+    variant = db.query(ClothingVariants).filter(
+        ClothingVariants.variant_id == variant_id,
+        ClothingVariants.clothing_id == clothing_id
+    ).first()
+
+    if variant is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Product size not found."
+        )
+
+    if variant_data.size is not None:
+        if variant_data.size.strip() != variant.size:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Existing size labels cannot be renamed. Create a new size instead."
+            )
+
+    if variant_data.is_active is not None:
+        variant.is_active = 1 if variant_data.is_active else 0
+
+    db.commit()
+    db.refresh(variant)
+
+    return {
+        "message": "Product size updated successfully.",
+        "variant_id": variant.variant_id,
+        "clothing_id": variant.clothing_id,
+        "size": variant.size,
+        "quantity": variant.quantity,
+        "is_active": bool(variant.is_active)
+    }
+
+
+# =====================================================
+# ADJUST SIZE-SPECIFIC INVENTORY - ADMIN
+# =====================================================
+
+@router.post(
+    "/clothes/{clothing_id}/variants/{variant_id}/inventory"
+)
+def adjust_variant_inventory(
+    clothing_id: int,
+    variant_id: int,
+    adjustment: StockAdjustment,
+    db: Session = Depends(get_db),
+    current_user: Users = Depends(require_admin)
+):
+    try:
+        variant = (
+            db.query(ClothingVariants)
+            .filter(
+                ClothingVariants.variant_id == variant_id,
+                ClothingVariants.clothing_id == clothing_id
+            )
+            .with_for_update()
+            .first()
+        )
+
+        if variant is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Product size not found."
+            )
+
+        if not variant.is_active:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Cannot adjust stock for an inactive size."
+            )
+
+        if adjustment.reason == "restock" and adjustment.quantity_change < 0:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Restocking must increase stock."
+            )
+
+        quantity_before = variant.quantity
+        quantity_after = quantity_before + adjustment.quantity_change
+
+        if quantity_after < 0:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Insufficient stock. Quantity cannot become negative."
+            )
+
+        variant.quantity = quantity_after
+
+        movement = InventoryMovements(
+            clothing_id=clothing_id,
+            variant_id=variant.variant_id,
+            size=variant.size,
+            order_id=None,
+            actor_user_id=current_user.id,
+            quantity_before=quantity_before,
+            quantity_change=adjustment.quantity_change,
+            quantity_after=quantity_after,
+            reason=adjustment.reason,
+            notes=adjustment.notes
+        )
+
+        db.add(movement)
+        db.commit()
+        db.refresh(movement)
+
+        return {
+            "message": "Size inventory updated successfully.",
+            "clothing_id": clothing_id,
+            "variant_id": variant.variant_id,
+            "size": variant.size,
+            "quantity_before": movement.quantity_before,
+            "quantity_change": movement.quantity_change,
+            "quantity_after": movement.quantity_after,
+            "reason": movement.reason,
+            "movement_id": movement.movement_id
+        }
+
+    except HTTPException:
+        db.rollback()
+        raise
+
+    except Exception:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Could not update size inventory."
+        )
+
+
+# =====================================================
+# ADJUST LEGACY PRODUCT-LEVEL INVENTORY - ADMIN
+# =====================================================
+
 @router.post("/clothes/{clothing_id}/inventory")
 def adjust_inventory(
     clothing_id: int,
@@ -192,7 +443,10 @@ def adjust_inventory(
         )
 
 
-# DELETE - Protect products with order history - Admin only
+# =====================================================
+# DELETE PRODUCT - PROTECT ORDER HISTORY
+# =====================================================
+
 @router.delete("/clothes/{clothing_id}")
 def delete_clothing(
     clothing_id: int,

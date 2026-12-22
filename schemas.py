@@ -1,20 +1,52 @@
 
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
-from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, EmailStr, AliasPath, Field
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    AliasPath,
+    Field,
+)
+
+
+# =========================
+# PRODUCT VARIANTS
+# =========================
+
+class ClothingVariantCreate(BaseModel):
+    size: str = Field(min_length=1, max_length=50)
+    quantity: int = Field(default=0, ge=0)
+    is_active: bool = True
+
+
+class ClothingVariantUpdate(BaseModel):
+    size: str | None = Field(default=None, min_length=1, max_length=50)
+    is_active: bool | None = None
+
+
+class ClothingVariantResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    variant_id: int
+    clothing_id: int
+    size: str
+    quantity: int
+    is_active: bool
 
 
 # =========================
 # CLOTHES
 # =========================
+
 class ClothesCreate(BaseModel):
     name: str
     brand: str | None = None
     color: str | None = None
     size: str | None = None
     category: str | None = None
+    department: str | None = None
     description: str | None = None
     quantity: int = Field(ge=0)
     price: Decimal
@@ -30,10 +62,13 @@ class ClothesResponse(BaseModel):
     color: str | None = None
     size: str | None = None
     category: str | None = None
+    department: str | None = None
     description: str | None = None
     quantity: int
     price: Decimal
     image_url: str | None = None
+    variants: list[ClothingVariantResponse] = Field(default_factory=list)
+
 
 # =========================
 # CUSTOMERS
@@ -54,6 +89,8 @@ class CustomerResponse(BaseModel):
         default=None,
         validation_alias=AliasPath("user", "email")
     )
+
+
 # =========================
 # ORDERS
 # =========================
@@ -65,6 +102,9 @@ class OrderCreate(BaseModel):
 class OrderItemCreate(BaseModel):
     clothing_id: int
     quantity: int = Field(gt=0)
+    variant_id: int | None = Field(default=None, gt=0)
+    selected_size: str | None = Field(default=None, max_length=50)
+
 
 # =========================
 # CART CHECKOUT
@@ -73,6 +113,8 @@ class OrderItemCreate(BaseModel):
 class CheckoutItemCreate(BaseModel):
     clothing_id: int
     quantity: int = Field(gt=0)
+    variant_id: int | None = Field(default=None, gt=0)
+    selected_size: str | None = Field(default=None, max_length=50)
 
 
 class CheckoutCreate(BaseModel):
@@ -82,11 +124,13 @@ class CheckoutCreate(BaseModel):
     delivery_town: str = Field(min_length=2, max_length=100)
     delivery_address: str = Field(min_length=3, max_length=255)
     delivery_instructions: str | None = Field(default=None, max_length=500)
+
     promotion_code: str | None = Field(
-    default=None,
-    min_length=2,
-    max_length=50
-)
+        default=None,
+        min_length=2,
+        max_length=50
+    )
+
     items: list[CheckoutItemCreate] = Field(min_length=1)
 
 
@@ -97,6 +141,9 @@ class OrderItemResponse(BaseModel):
     clothing_id: int
     quantity: int
     unit_price: Decimal
+    variant_id: int | None = None
+    selected_size: str | None = None
+
 
 class OrderResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -110,7 +157,7 @@ class OrderResponse(BaseModel):
     payment_confirmed_at: datetime | None = None
     promotion_code: str | None = None
     discount_amount: Decimal = Decimal("0.00")
-    # Delivery information
+
     recipient_name: str | None = None
     delivery_phone: str | None = None
     delivery_county: str | None = None
@@ -118,10 +165,9 @@ class OrderResponse(BaseModel):
     delivery_address: str | None = None
     delivery_instructions: str | None = None
 
-    # Order total
     order_total: Decimal
-
     items: list[OrderItemResponse]
+
 
 # =========================
 # USERS
@@ -133,6 +179,7 @@ class UserCreate(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8)
 
+
 class UserResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -140,7 +187,11 @@ class UserResponse(BaseModel):
     email: EmailStr
     role: str
 
-# Schema for creating a special clothing request
+
+# =========================
+# SPECIAL CLOTHING REQUESTS
+# =========================
+
 class ItemRequestCreate(BaseModel):
     customer_name: str = Field(min_length=2, max_length=100)
     customer_phone: str = Field(min_length=7, max_length=20)
@@ -152,7 +203,6 @@ class ItemRequestCreate(BaseModel):
     description: str | None = None
 
 
-# Schema for returning a special clothing request
 class ItemRequestResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -166,6 +216,7 @@ class ItemRequestResponse(BaseModel):
     quantity: int
     description: str | None
     status: str
+
 
 # =========================
 # PRODUCT REVIEWS

@@ -1,83 +1,102 @@
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import ClothingItem from "../ClothingItem";
-import maisonCatalogue from "../maisonCatalogue.json";
+import pureStyleCatalogue from "../pureStyleCatalogue.json";
 
-const departments = Array.isArray(maisonCatalogue.departments)
-  ? maisonCatalogue.departments
+const departments = Array.isArray(pureStyleCatalogue.departments)
+  ? pureStyleCatalogue.departments
   : [];
 
-const collections = Array.isArray(maisonCatalogue.collections)
-  ? maisonCatalogue.collections
+const collections = Array.isArray(pureStyleCatalogue.collections)
+  ? pureStyleCatalogue.collections
   : [];
 
-const maisonProducts = Array.isArray(maisonCatalogue.products)
-  ? maisonCatalogue.products.map((product) => ({
-      ...product,
-      id: `maison-${product.id}`,
-      isMaisonProduct: true,
-      quantity: 0,
-      image: product.image,
-    }))
-  : [];
+// Assign departments to existing products whose database category is empty.
+const legacyDepartments = {
+  "linen shirt": "Men",
+  "varsity jacket": "Men",
+  "polo shirt": "Men",
+  "classic t-shirt": "Men",
+  "knit sweater": "Men",
+  "classic hoodie": "Men",
+  "denim jacket": "Men",
+  "bodycon dress": "Women",
+  "maxi skirt": "Women",
+  "wide-leg trousers": "Women",
+};
 
 const getDepartment = (product) => {
-  const category = String(product.category || "").toLowerCase();
-  const tags = (product.tags || []).map((tag) =>
-    String(tag).toLowerCase()
-  );
+  const category = String(product.category || "").trim().toLowerCase();
 
-  if (category.startsWith("kids") || tags.includes("kids")) {
+  if (category.includes("kids") || category.includes("children")) {
     return "Kids";
   }
 
-  if (
-    category.includes("handbag") ||
-    category.includes("bags") ||
-    tags.includes("bag") ||
-    tags.includes("bags")
-  ) {
+  if (category.includes("handbag") || category.includes("bags")) {
     return "Bags";
   }
 
-  if (
-    category.includes("footwear") ||
-    category.includes("shoes") ||
-    tags.includes("shoes") ||
-    tags.includes("footwear")
-  ) {
+  if (category.includes("footwear") || category.includes("shoes")) {
     return "Shoes";
   }
 
   if (
     category.includes("accessories") ||
     category.includes("jewellery") ||
-    category.includes("jewelry") ||
-    tags.includes("accessories") ||
-    tags.includes("jewellery") ||
-    tags.includes("jewelry")
+    category.includes("jewelry")
   ) {
     return "Accessories";
   }
 
-  if (category.startsWith("men") || tags.includes("men")) {
+  if (category.startsWith("men") || category.includes(" men")) {
     return "Men";
   }
 
-  if (category.startsWith("women") || tags.includes("women")) {
+  if (category.startsWith("women") || category.includes(" women")) {
     return "Women";
   }
 
-  return "All Departments";
+  const productName = String(product.name || "").trim().toLowerCase();
+
+  return legacyDepartments[productName] || "Unassigned";
+};
+
+const getProductType = (item) => {
+  const name = String(item.name || "").toLowerCase();
+  const category = String(item.category || "").toLowerCase();
+  const text = `${name} ${category}`;
+
+  if (text.includes("t-shirt") || text.includes("tee")) return "T-Shirts";
+  if (text.includes("trouser") || text.includes("pant")) return "Trousers";
+  if (text.includes("skirt")) return "Skirts";
+  if (text.includes("dress")) return "Dresses";
+  if (text.includes("hoodie")) return "Hoodies";
+  if (text.includes("sweater") || text.includes("knitwear")) return "Knitwear";
+  if (text.includes("jacket") || text.includes("coat")) return "Jackets";
+  if (text.includes("shirt") || text.includes("blouse")) return "Shirts";
+  if (text.includes("shoe") || text.includes("footwear")) return "Shoes";
+  if (text.includes("bag") || text.includes("handbag")) return "Bags";
+  if (
+    text.includes("accessory") ||
+    text.includes("jewellery") ||
+    text.includes("jewelry")
+  ) {
+    return "Accessories";
+  }
+
+  return "Other";
 };
 
 const getProductImage = (item) => {
-  if (item.isMaisonProduct && item.image) {
-    return `/images/maison-elera/${item.image}`;
-  }
-
   if (item.image_url) {
-    return `/${item.image_url.replace(/^\/+/, "")}`;
+    const imagePath = String(item.image_url);
+
+    if (/^https?:\/\//i.test(imagePath)) {
+      return imagePath;
+    }
+
+    return `/${imagePath.replace(/^\/+/, "")}`;
   }
 
   const images = {
@@ -94,37 +113,50 @@ const getProductImage = (item) => {
   };
 
   return (
-    images[(item.name || "").toLowerCase()] ||
+    images[String(item.name || "").trim().toLowerCase()] ||
     "/images/featured-everyday.jpg"
   );
 };
 
 function Shop({ clothes = [], loading, onAddToCart, message }) {
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const initialDepartment =
+    searchParams.get("department") || "All Departments";
+
   const [search, setSearch] = useState("");
-  const [department, setDepartment] = useState("All Departments");
+  const [department, setDepartment] = useState(initialDepartment);
   const [category, setCategory] = useState("All Categories");
   const [sort, setSort] = useState("featured");
   const [selectedItem, setSelectedItem] = useState(null);
+  const [selectedVariantId, setSelectedVariantId] = useState("");
 
-  const apiProducts = Array.isArray(clothes) ? clothes : [];
+  const allProducts = Array.isArray(clothes) ? clothes : [];
 
-  const allProducts = useMemo(
-    () => [...apiProducts, ...maisonProducts],
-    [apiProducts]
-  );
+  useEffect(() => {
+    const urlDepartment =
+      searchParams.get("department") || "All Departments";
+
+    setDepartment(urlDepartment);
+  }, [searchParams]);
+
+  const availableDepartments = useMemo(() => {
+    const productDepartments = new Set(
+      allProducts.map(getDepartment)
+    );
+
+    return departments.filter((item) =>
+      productDepartments.has(item.name)
+    );
+  }, [allProducts]);
 
   const categories = useMemo(() => {
-    const values = allProducts
-      .map((item) => {
-        if (item.isMaisonProduct) {
-          return String(item.category || "").split("·").pop().trim();
-        }
+    const values = allProducts.map(getProductType);
 
-        return item.category || item.name || "";
-      })
-      .filter(Boolean);
-
-    return ["All Categories", ...new Set(values)];
+    return [
+      "All Categories",
+      ...Array.from(new Set(values)).sort(),
+    ];
   }, [allProducts]);
 
   const filteredProducts = useMemo(() => {
@@ -132,28 +164,14 @@ function Shop({ clothes = [], loading, onAddToCart, message }) {
 
     if (department !== "All Departments") {
       products = products.filter(
-        (item) =>
-          item.isMaisonProduct &&
-          getDepartment(item) === department
+        (item) => getDepartment(item) === department
       );
     }
 
     if (category !== "All Categories") {
-      products = products.filter((item) => {
-        if (item.isMaisonProduct) {
-          return (
-            String(item.category || "")
-              .split("·")
-              .pop()
-              .trim() === category
-          );
-        }
-
-        return (
-          String(item.category || item.name || "").toLowerCase() ===
-          category.toLowerCase()
-        );
-      });
+      products = products.filter(
+        (item) => getProductType(item) === category
+      );
     }
 
     const searchTerm = search.trim().toLowerCase();
@@ -167,8 +185,7 @@ function Shop({ clothes = [], loading, onAddToCart, message }) {
           item.size,
           item.category,
           item.description,
-          ...(item.tags || []),
-          ...(item.sizes || []),
+          getProductType(item),
         ];
 
         return searchable
@@ -180,12 +197,18 @@ function Shop({ clothes = [], loading, onAddToCart, message }) {
     }
 
     if (sort === "price-low") {
-      products.sort((a, b) => Number(a.price) - Number(b.price));
+      products.sort(
+        (a, b) => Number(a.price) - Number(b.price)
+      );
     } else if (sort === "price-high") {
-      products.sort((a, b) => Number(b.price) - Number(a.price));
+      products.sort(
+        (a, b) => Number(b.price) - Number(a.price)
+      );
     } else if (sort === "name") {
       products.sort((a, b) =>
-        (a.name || "").localeCompare(b.name || "")
+        String(a.name || "").localeCompare(
+          String(b.name || "")
+        )
       );
     }
 
@@ -197,12 +220,48 @@ function Shop({ clothes = [], loading, onAddToCart, message }) {
     setDepartment("All Departments");
     setCategory("All Categories");
     setSort("featured");
+    setSearchParams({});
   };
 
   const selectDepartment = (name) => {
     setDepartment(name);
     setCategory("All Categories");
+
+    if (name === "All Departments") {
+      setSearchParams({});
+    } else {
+      setSearchParams({ department: name });
+    }
   };
+
+ const closeQuickView = () => {
+  setSelectedItem(null);
+  setSelectedVariantId("");
+};
+
+const selectedVariants = (selectedItem?.variants || []).filter(
+  (variant) => variant.is_active !== false
+);
+
+const selectedVariant = selectedVariants.find(
+  (variant) => String(variant.variant_id) === selectedVariantId
+);
+
+const hasVariants = selectedVariants.length > 0;
+
+const selectedQuantity = hasVariants
+  ? Number(selectedVariant?.quantity || 0)
+  : Number(selectedItem?.quantity || 0);
+
+const selectedPrice = Number(selectedItem?.price);
+
+const canAddSelectedItem =
+  selectedItem &&
+  (!hasVariants || Boolean(selectedVariant)) &&
+  selectedQuantity > 0 &&
+  Number.isFinite(selectedPrice) &&
+  selectedPrice > 0 &&
+  typeof onAddToCart === "function";
 
   return (
     <section className="collection-section" id="collection">
@@ -218,36 +277,40 @@ function Shop({ clothes = [], loading, onAddToCart, message }) {
         </p>
       )}
 
-      <div className="maison-editorial">
-        <div className="maison-editorial-heading">
+      <div className="pure-style-editorial">
+        <div className="pure-style-editorial-heading">
           <span className="eyebrow">THE EDITORIAL COLLECTIONS</span>
           <h2>Discover the Edits</h2>
-          <p>Explore timeless style, thoughtful details and effortless elegance.</p>
+          <p>
+            Explore timeless style, thoughtful details and
+            effortless elegance.
+          </p>
         </div>
 
-        <div className="maison-collection-grid">
+        <div className="pure-style-collection-grid">
           {collections.map((collection) => (
             <button
               type="button"
-              className="maison-collection-tile"
+              className="pure-style-collection-tile"
               key={collection.slug}
               onClick={() => {
-                setDepartment("All Departments");
-                setCategory("All Categories");
-                setSearch("");
-                setSort("featured");
+                clearFilters();
+                document
+                  .getElementById("product-grid")
+                  ?.scrollIntoView({ behavior: "smooth" });
               }}
             >
               <img
-                src={`/images/maison-elera/${collection.image}`}
+                src={`/images/${collection.image}`}
                 alt={collection.title}
                 loading="lazy"
               />
-              <span className="maison-collection-overlay">
+
+              <span className="pure-style-collection-overlay">
                 <small>COLLECTION {collection.number}</small>
                 <strong>{collection.title}</strong>
                 <span>{collection.description}</span>
-                <span className="maison-collection-link">
+                <span className="pure-style-collection-link">
                   Explore the edit
                 </span>
               </span>
@@ -256,33 +319,33 @@ function Shop({ clothes = [], loading, onAddToCart, message }) {
         </div>
       </div>
 
-      <div className="maison-departments">
-        <div className="maison-editorial-heading">
+      <div className="pure-style-departments">
+        <div className="pure-style-editorial-heading">
           <span className="eyebrow">SHOP BY DEPARTMENT</span>
           <h2>Find Your Style</h2>
         </div>
 
-        <div className="maison-department-grid">
+        <div className="pure-style-department-grid">
           <button
             type="button"
             className={
               department === "All Departments"
-                ? "maison-department active"
-                : "maison-department"
+                ? "pure-style-department active"
+                : "pure-style-department"
             }
             onClick={() => selectDepartment("All Departments")}
           >
             All Departments
           </button>
 
-          {departments.map((item) => (
+          {availableDepartments.map((item) => (
             <button
               type="button"
               key={item.slug}
               className={
                 department === item.name
-                  ? "maison-department active"
-                  : "maison-department"
+                  ? "pure-style-department active"
+                  : "pure-style-department"
               }
               onClick={() => selectDepartment(item.name)}
             >
@@ -305,6 +368,7 @@ function Shop({ clothes = [], loading, onAddToCart, message }) {
 
         <div className="shop-sort">
           <label htmlFor="shop-sort">Sort by</label>
+
           <select
             id="shop-sort"
             value={sort}
@@ -318,8 +382,9 @@ function Shop({ clothes = [], loading, onAddToCart, message }) {
         </div>
       </div>
 
-      <div className="maison-category-filter">
+      <div className="pure-style-category-filter">
         <label htmlFor="product-category">Product category</label>
+
         <select
           id="product-category"
           value={category}
@@ -334,7 +399,9 @@ function Shop({ clothes = [], loading, onAddToCart, message }) {
       </div>
 
       {loading ? (
-        <p className="inventory-status">Loading our collection...</p>
+        <p className="inventory-status">
+          Loading our collection...
+        </p>
       ) : (
         <>
           <div className="shop-results">
@@ -356,10 +423,10 @@ function Shop({ clothes = [], loading, onAddToCart, message }) {
               No matching pieces found. Try changing your search or filters.
             </p>
           ) : (
-            <div className="inventory-product-grid">
+            <div className="inventory-product-grid" id="product-grid">
               {filteredProducts.map((item) => (
                 <ClothingItem
-                  key={item.clothing_id ?? item.id}
+                  key={item.clothing_id}
                   item={item}
                   onAddToCart={onAddToCart}
                   onQuickView={setSelectedItem}
@@ -373,7 +440,7 @@ function Shop({ clothes = [], loading, onAddToCart, message }) {
       {selectedItem && (
         <div
           className="quick-view-overlay"
-          onClick={() => setSelectedItem(null)}
+          onClick={closeQuickView}
         >
           <div
             className="quick-view-modal"
@@ -385,7 +452,7 @@ function Shop({ clothes = [], loading, onAddToCart, message }) {
             <button
               type="button"
               className="quick-view-close"
-              onClick={() => setSelectedItem(null)}
+              onClick={closeQuickView}
               aria-label="Close product details"
             >
               ×
@@ -401,12 +468,12 @@ function Shop({ clothes = [], loading, onAddToCart, message }) {
 
               <div className="quick-view-details">
                 <span className="eyebrow">
-                  {selectedItem.isMaisonProduct
-                    ? "MAISON ÉLÉRA COLLECTION"
-                    : "PURE STYLE COLLECTION"}
+                  {selectedItem.brand || "PURE STYLE COLLECTION"}
                 </span>
 
-                <h2 id="quick-view-title">{selectedItem.name}</h2>
+                <h2 id="quick-view-title">
+                  {selectedItem.name}
+                </h2>
 
                 {selectedItem.category && (
                   <p className="quick-view-brand">
@@ -414,15 +481,8 @@ function Shop({ clothes = [], loading, onAddToCart, message }) {
                   </p>
                 )}
 
-                {selectedItem.brand && (
-                  <p className="quick-view-brand">
-                    {selectedItem.brand}
-                  </p>
-                )}
-
                 <p className="quick-view-price">
-                  KSh{" "}
-                  {Number(selectedItem.price).toLocaleString("en-KE")}
+                  KSh {Number(selectedItem.price).toLocaleString("en-KE")}
                 </p>
 
                 {selectedItem.description && (
@@ -432,57 +492,81 @@ function Shop({ clothes = [], loading, onAddToCart, message }) {
                 )}
 
                 <div className="quick-view-specs">
-                  {selectedItem.isMaisonProduct ? (
-                    <>
-                      <p>
-                        <strong>Sizes:</strong>{" "}
-                        {selectedItem.sizes?.join(", ") || "Not specified"}
-                      </p>
-                      <p>
-                        <strong>Collection:</strong> Maison ÉLÉRA
-                      </p>
-                      <p>
-                        <strong>Availability:</strong> Catalogue preview
-                      </p>
-                    </>
-                  ) : (
-                    <>
-                      <p>
-                        <strong>Colour:</strong>{" "}
-                        {selectedItem.color || "Not specified"}
-                      </p>
-                      <p>
-                        <strong>Size:</strong>{" "}
-                        {selectedItem.size || "Not specified"}
-                      </p>
-                      <p>
-                        <strong>Availability:</strong>{" "}
-                        {Number(selectedItem.quantity) > 0
-                          ? `${selectedItem.quantity} pieces available`
-                          : "Out of stock"}
-                      </p>
-                    </>
-                  )}
-                </div>
+  <p>
+    <strong>Colour:</strong>{" "}
+    {selectedItem.color || "Not specified"}
+  </p>
+
+  {hasVariants ? (
+    <div className="product-size-selector">
+      <label htmlFor="quick-view-size">
+        <strong>Size</strong>
+      </label>
+
+      <select
+        id="quick-view-size"
+        value={selectedVariantId}
+        onChange={(event) =>
+          setSelectedVariantId(event.target.value)
+        }
+      >
+        <option value="">Choose your size</option>
+
+        {selectedVariants.map((variant) => (
+          <option
+            key={variant.variant_id}
+            value={String(variant.variant_id)}
+            disabled={Number(variant.quantity) <= 0}
+          >
+            {variant.size} —{" "}
+            {Number(variant.quantity) > 0
+              ? `${variant.quantity} available`
+              : "Out of stock"}
+          </option>
+        ))}
+      </select>
+    </div>
+  ) : (
+    <p>
+      <strong>Size:</strong>{" "}
+      {selectedItem.size || "No size selection"}
+    </p>
+  )}
+
+  <p>
+    <strong>Availability:</strong>{" "}
+    {hasVariants
+      ? selectedVariant
+        ? `${selectedQuantity} pieces available`
+        : "Choose a size to check availability"
+      : selectedQuantity > 0
+        ? `${selectedQuantity} pieces available`
+        : "Out of stock"}
+  </p>
+</div>
 
                 <button
-                  type="button"
-                  className="product-button quick-view-cart"
-                  disabled={
-                    selectedItem.isMaisonProduct ||
-                    Number(selectedItem.quantity) <= 0 ||
-                    !Number.isFinite(Number(selectedItem.price)) ||
-                    Number(selectedItem.price) <= 0
-                  }
-                  onClick={() => {
-                    onAddToCart(selectedItem);
-                    setSelectedItem(null);
-                  }}
-                >
-                  {selectedItem.isMaisonProduct
-                    ? "Coming Soon"
-                    : "Add to Cart +"}
-                </button>
+  type="button"
+  className="product-button quick-view-cart"
+  disabled={!canAddSelectedItem}
+  onClick={() => {
+    if (!canAddSelectedItem) return;
+
+    onAddToCart({
+      ...selectedItem,
+      variant_id: selectedVariant?.variant_id ?? null,
+      selected_size: selectedVariant?.size ?? selectedItem.size ?? null,
+    });
+
+    closeQuickView();
+  }}
+>
+  {!canAddSelectedItem
+    ? hasVariants && !selectedVariant
+      ? "Choose a Size"
+      : "Out of Stock"
+    : "Add to Bag +"}
+</button>
               </div>
             </div>
           </div>

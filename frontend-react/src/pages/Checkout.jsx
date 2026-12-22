@@ -67,10 +67,12 @@ function Checkout({ cart, user, onPlaceOrder, message }) {
     try {
       await onPlaceOrder({
         ...delivery,
-        items: cart.map((item) => ({
-          clothing_id: item.clothing_id,
-          quantity: item.cartQuantity,
-        })),
+      items: cart.map((item) => ({
+  clothing_id: item.clothing_id,
+  quantity: item.cartQuantity,
+  variant_id: item.variant_id ?? null,
+  selected_size: item.selected_size ?? null,
+})),
       });
     } catch (err) {
       setError(err.message || "Unable to complete your order.");
@@ -255,24 +257,30 @@ function Checkout({ cart, user, onPlaceOrder, message }) {
           <h3>Order Summary</h3>
 
           <div className="checkout-products">
-            {cart.map((item) => (
-              <div
-                className="checkout-product"
-                key={item.clothing_id}
-              >
-                <div>
-                  <strong>{item.name}</strong>
-                  <p>Quantity: {item.cartQuantity}</p>
-                </div>
-                <strong>
-                  {formatPrice(
-                    Number(item.price) * item.cartQuantity
-                  )}
-                </strong>
-              </div>
-            ))}
-          </div>
+            {cart.map((item) => 
+ <div
+  className="checkout-product"
+  key={`${item.clothing_id}-${item.variant_id ?? item.selected_size ?? "default"}`}
+>
+  <div>
+    <strong>{item.name}</strong>
 
+    {item.selected_size && (
+      <p>Size: {item.selected_size}</p>
+    )}
+
+    <p>Quantity: {item.cartQuantity}</p>
+  </div>
+
+  <strong>
+    {formatPrice(
+      Number(item.price) * item.cartQuantity
+    )}
+  </strong>
+</div>
+            )}
+            </div>
+         
           <div className="cart-summary-row">
             <span>Total items</span>
             <span>{itemCount}</span>

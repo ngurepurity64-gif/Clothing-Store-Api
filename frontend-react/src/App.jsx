@@ -16,7 +16,6 @@ import Account from "./pages/Account";
 import Admin from "./pages/Admin";
 import Checkout from "./pages/Checkout";
 import OrderConfirmation from "./pages/OrderConfirmation";
-
 const API_BASE_URL = "https://pure-style-api-core.onrender.com";
 const REQUESTS_URL = `${API_BASE_URL}/item-requests`;
 
@@ -61,7 +60,24 @@ function readSavedCart() {
   try {
     const saved = localStorage.getItem("pure_style_cart");
     const parsed = saved ? JSON.parse(saved) : [];
-    return Array.isArray(parsed) ? parsed : [];
+
+    if (!Array.isArray(parsed)) return [];
+
+    return parsed.map((item) => {
+      const clothingId = item.clothing_id ?? item.id;
+      const variantId = item.variant_id ?? null;
+      const selectedSize = item.selected_size ?? null;
+
+      return {
+        ...item,
+        clothing_id: clothingId,
+        variant_id: variantId,
+        selected_size: selectedSize,
+        cartKey:
+          item.cartKey ??
+          `${clothingId}-${variantId ?? selectedSize ?? "default"}`,
+      };
+    });
   } catch {
     return [];
   }
@@ -90,104 +106,115 @@ function CartPage({ cart, updateCartQuantity, removeFromCart, navigate }) {
           </Link>
         </div>
       ) : (
-        <>
-          <div className="cart-layout">
-            <div className="cart-items">
-              {cart.map((item) => (
-                <article className="content-card cart-item" key={item.clothing_id}>
-                  <div className="cart-item-details">
-                    <h3>{item.name}</h3>
-                    {item.brand && <p>{item.brand}</p>}
-                    <strong>{formatPrice(item.price)}</strong>
-                    <p>{item.quantity} available in stock</p>
-                  </div>
+        <div className="cart-layout">
+          <div className="cart-items">
+            {cart.map((item) => (
+              <article
+                className="content-card cart-item"
+                key={item.cartKey}
+              >
+                <div className="cart-item-details">
+                  <h3>{item.name}</h3>
 
-                  <div className="cart-item-actions">
-                    <div className="quantity-control">
-                      <button
-                        type="button"
-                        aria-label={`Decrease ${item.name} quantity`}
-                        disabled={item.cartQuantity <= 1}
-                        onClick={() =>
-                          updateCartQuantity(
-                            item.clothing_id,
-                            item.cartQuantity - 1
-                          )
-                        }
-                      >
-                        −
-                      </button>
+                  {item.brand && <p>{item.brand}</p>}
 
-                      <span>{item.cartQuantity}</span>
+                  <strong>{formatPrice(item.price)}</strong>
 
-                      <button
-                        type="button"
-                        aria-label={`Increase ${item.name} quantity`}
-                        disabled={item.cartQuantity >= item.quantity}
-                        onClick={() =>
-                          updateCartQuantity(
-                            item.clothing_id,
-                            item.cartQuantity + 1
-                          )
-                        }
-                      >
-                        +
-                      </button>
-                    </div>
+                  {item.selected_size && (
+                    <p>
+                      <strong>Size:</strong> {item.selected_size}
+                    </p>
+                  )}
+
+                  <p>{item.quantity} available in stock</p>
+                </div>
+
+                <div className="cart-item-actions">
+                  <div className="quantity-control">
+                    <button
+                      type="button"
+                      aria-label={`Decrease ${item.name} quantity`}
+                      disabled={item.cartQuantity <= 1}
+                      onClick={() =>
+                        updateCartQuantity(
+                          item.cartKey,
+                          item.cartQuantity - 1
+                        )
+                      }
+                    >
+                      −
+                    </button>
+
+                    <span>{item.cartQuantity}</span>
 
                     <button
                       type="button"
-                      className="remove-cart-item"
-                      onClick={() => removeFromCart(item.clothing_id)}
+                      aria-label={`Increase ${item.name} quantity`}
+                      disabled={item.cartQuantity >= item.quantity}
+                      onClick={() =>
+                        updateCartQuantity(
+                          item.cartKey,
+                          item.cartQuantity + 1
+                        )
+                      }
                     >
-                      Remove
+                      +
                     </button>
                   </div>
 
-                  <p className="cart-subtotal">
-                    Subtotal:{" "}
-                    <strong>
-                      {formatPrice(Number(item.price) * item.cartQuantity)}
-                    </strong>
-                  </p>
-                </article>
-              ))}
+                  <button
+                    type="button"
+                    className="remove-cart-item"
+                    onClick={() => removeFromCart(item.cartKey)}
+                  >
+                    Remove
+                  </button>
+                </div>
+
+                <p className="cart-subtotal">
+                  Subtotal:{" "}
+                  <strong>
+                    {formatPrice(Number(item.price) * item.cartQuantity)}
+                  </strong>
+                </p>
+              </article>
+            ))}
+          </div>
+
+          <aside className="content-card cart-summary">
+            <span className="eyebrow">ORDER SUMMARY</span>
+            <h3>Your Total</h3>
+
+            <div className="cart-summary-row">
+              <span>Items</span>
+              <span>
+                {cart.reduce((sum, item) => sum + item.cartQuantity, 0)}
+              </span>
             </div>
 
-            <aside className="content-card cart-summary">
-              <span className="eyebrow">ORDER SUMMARY</span>
-              <h3>Your Total</h3>
+            <div className="cart-summary-row cart-total">
+              <strong>Total</strong>
+              <strong>{formatPrice(total)}</strong>
+            </div>
 
-              <div className="cart-summary-row">
-                <span>Items</span>
-                <span>
-                  {cart.reduce((sum, item) => sum + item.cartQuantity, 0)}
-                </span>
-              </div>
+            <button
+              type="button"
+              className="form-button"
+              onClick={() => navigate("/checkout")}
+            >
+              Proceed to Checkout
+            </button>
 
-              <div className="cart-summary-row cart-total">
-                <strong>Total</strong>
-                <strong>{formatPrice(total)}</strong>
-              </div>
-
-              <button
-                type="button"
-                className="form-button"
-                onClick={() => navigate("/checkout")}
-              >
-                Proceed to Checkout
-              </button>
-
-              <Link to="/shop" className="continue-shopping">
-                Continue Shopping
-              </Link>
-            </aside>
-          </div>
-        </>
+            <Link to="/shop" className="continue-shopping">
+              Continue Shopping
+            </Link>
+          </aside>
+        </div>
       )}
     </section>
   );
 }
+
 
 function App() {
   const navigate = useNavigate();
@@ -246,86 +273,136 @@ function App() {
     localStorage.setItem("pure_style_cart", JSON.stringify(cart));
   }, [cart]);
 
-  function addToCart(product) {
-    const clothingId = product.clothing_id ?? product.id;
-    const stock = Number(product.quantity);
+ 
+function addToCart(product) {
+  const clothingId = product.clothing_id ?? product.id;
+  const variantId = product.variant_id ?? null;
+  const selectedSize = product.selected_size ?? null;
 
-    if (!clothingId || !Number.isInteger(stock) || stock < 1) {
-      setMessage("This item is currently unavailable.");
-      return;
-    }
+  const hasVariants =
+    Array.isArray(product.variants) && product.variants.length > 0;
 
-    setCart((currentCart) => {
-      const existing = currentCart.find(
-        (item) => item.clothing_id === clothingId
-      );
-
-      if (existing) {
-        if (existing.cartQuantity >= stock) {
-          setMessage("You have reached the available stock for this item.");
-          return currentCart;
-        }
-
-        return currentCart.map((item) =>
-          item.clothing_id === clothingId
-            ? { ...item, cartQuantity: item.cartQuantity + 1, quantity: stock }
-            : item
-        );
-      }
-
-      return [
-        ...currentCart,
-        {
-          ...product,
-          clothing_id: clothingId,
-          cartQuantity: 1,
-        },
-      ];
-    });
-
-    setMessage(`${product.name || "Item"} added to your cart.`);
+  if (!clothingId) {
+    setMessage("Unable to add this item to your cart.");
+    return;
   }
 
-  function updateCartQuantity(clothingId, newQuantity) {
-    const product = clothes.find(
-      (item) => (item.clothing_id ?? item.id) === clothingId
-    );
+  if (hasVariants && !variantId) {
+    setMessage("Please select a size first.");
+    return;
+  }
 
-    const stock = Number(product?.quantity ?? 0);
+  const variant = hasVariants
+    ? product.variants.find(
+        (item) =>
+          Number(item.variant_id) === Number(variantId) &&
+          item.is_active !== false
+      )
+    : null;
 
-    if (!Number.isInteger(newQuantity) || newQuantity < 1) return;
+  if (hasVariants && !variant) {
+    setMessage("The selected size is unavailable.");
+    return;
+  }
 
-    if (newQuantity > stock) {
-      setMessage(`Only ${stock} of this item are currently available.`);
-      return;
-    }
+  const stock = Number(variant ? variant.quantity : product.quantity);
 
+  if (!Number.isInteger(stock) || stock < 1) {
+    setMessage("This size is currently out of stock.");
+    return;
+  }
+
+  const cartKey = `${clothingId}-${variantId ?? selectedSize ?? "default"}`;
+
+  const existing = cart.find((item) => item.cartKey === cartKey);
+
+  if (existing && existing.cartQuantity >= stock) {
+    setMessage("You have reached the available stock for this size.");
+    return;
+  }
+
+  if (existing) {
     setCart((currentCart) =>
       currentCart.map((item) =>
-        item.clothing_id === clothingId
-          ? { ...item, cartQuantity: newQuantity, quantity: stock }
+        item.cartKey === cartKey
+          ? { ...item, cartQuantity: item.cartQuantity + 1, quantity: stock }
           : item
       )
     );
+  } else {
+    setCart((currentCart) => [
+      ...currentCart,
+      {
+        ...product,
+        clothing_id: clothingId,
+        variant_id: variantId,
+        selected_size: selectedSize,
+        quantity: stock,
+        cartKey,
+        cartQuantity: 1,
+      },
+    ]);
   }
 
-  function removeFromCart(clothingId) {
-    setCart((currentCart) =>
-      currentCart.filter((item) => item.clothing_id !== clothingId)
-    );
-    setMessage("Item removed from your cart.");
+  setMessage(`${product.name || "Item"} added to your bag.`);
+}
+
+function updateCartQuantity(cartKey, newQuantity) {
+  if (!Number.isInteger(newQuantity) || newQuantity < 1) return;
+
+  const cartItem = cart.find((item) => item.cartKey === cartKey);
+  if (!cartItem) return;
+
+  const product = clothes.find(
+    (item) =>
+      Number(item.clothing_id ?? item.id) === Number(cartItem.clothing_id)
+  );
+
+  if (!product) {
+    setMessage("Product could not be found.");
+    return;
   }
 
-  async function loadClothes() {
-    try {
-      const data = await apiRequest(`${API_BASE_URL}/clothes`);
-      setClothes(Array.isArray(data) ? data : data.items || []);
-    } catch (error) {
-      setMessage(`Unable to load products: ${error.message}`);
-    } finally {
-      setLoading(false);
-    }
+  const hasVariants =
+    Array.isArray(product.variants) && product.variants.length > 0;
+
+  const variant = cartItem.variant_id
+    ? (product.variants || []).find(
+        (item) =>
+          Number(item.variant_id) === Number(cartItem.variant_id) &&
+          item.is_active !== false
+      )
+    : null;
+
+  const stock = cartItem.variant_id
+    ? Number(variant?.quantity ?? 0)
+    : hasVariants
+      ? 0
+      : Number(product.quantity ?? 0);
+
+  if (newQuantity > stock) {
+    setMessage(`Only ${stock} of this size are currently available.`);
+    return;
   }
+
+  setCart((currentCart) =>
+    currentCart.map((item) =>
+      item.cartKey === cartKey
+        ? { ...item, cartQuantity: newQuantity, quantity: stock }
+        : item
+    )
+  );
+
+  setMessage("Cart quantity updated.");
+}
+
+function removeFromCart(cartKey) {
+  setCart((currentCart) =>
+    currentCart.filter((item) => item.cartKey !== cartKey)
+  );
+
+  setMessage("Item removed from your bag.");
+}
 
   async function loadCurrentUser() {
     if (!getToken()) return;
@@ -368,10 +445,24 @@ function App() {
     }
   }
 
-  useEffect(() => {
-    loadClothes();
-    loadCurrentUser();
-  }, []);
+async function loadClothes() {
+  try {
+    setLoading(true);
+
+    const data = await apiRequest(`${API_BASE_URL}/clothes`);
+
+    setClothes(Array.isArray(data) ? data : []);
+  } catch (error) {
+    setMessage(`Unable to load products: ${error.message}`);
+  } finally {
+    setLoading(false);
+  }
+}
+useEffect(() => {
+  loadClothes();
+  loadCurrentUser();
+}, []);
+
 
   useEffect(() => {
     if (isAdmin) loadAdminData();

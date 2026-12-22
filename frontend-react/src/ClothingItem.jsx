@@ -8,7 +8,8 @@ function ClothingItem({ item, onAddToCart, onQuickView }) {
     item.name || item.item_name || item.title || "Unnamed Item";
 
   const price = Number(item.price);
-  const isMaisonProduct = item.isMaisonProduct === true;
+  const quantity = Number(item.quantity ?? 0);
+  const clothingId = item.clothing_id ?? item.id;
 
   const imageMap = {
     "classic t-shirt": "/images/01-classic-tee.jpg",
@@ -25,19 +26,17 @@ function ClothingItem({ item, onAddToCart, onQuickView }) {
 
   let image = "/images/featured-everyday.jpg";
 
-  if (isMaisonProduct && item.image) {
-    image = `/images/maison-elera/${item.image}`;
-  } else if (item.image_url) {
-    image = `/${item.image_url.replace(/^\/+/, "")}`;
+  if (item.image_url) {
+    const imagePath = String(item.image_url);
+
+    image = /^https?:\/\//i.test(imagePath)
+      ? imagePath
+      : `/${imagePath.replace(/^\/+/, "")}`;
   } else {
     image = imageMap[name.toLowerCase()] || image;
   }
 
-  const clothingId = item.clothing_id ?? item.id;
-  const quantity = Number(item.quantity ?? 0);
-
   const canAddToCart =
-    !isMaisonProduct &&
     typeof onAddToCart === "function" &&
     clothingId != null &&
     Number.isInteger(quantity) &&
@@ -48,12 +47,19 @@ function ClothingItem({ item, onAddToCart, onQuickView }) {
   return (
     <article className="product-card">
       <div className="product-image">
-        <img src={image} alt={name} loading="lazy" />
+        <img
+          src={image}
+          alt={name}
+          loading="lazy"
+          onError={(event) => {
+            event.currentTarget.onerror = null;
+            event.currentTarget.src =
+              "/images/featured-everyday.jpg";
+          }}
+        />
 
         <span className="product-tag">
-          {isMaisonProduct
-            ? item.badge || "MAISON ÉLÉRA"
-            : "PURE STYLE"}
+          {item.brand || "PURE STYLE"}
         </span>
       </div>
 
@@ -76,11 +82,9 @@ function ClothingItem({ item, onAddToCart, onQuickView }) {
         </p>
 
         <p className="product-stock">
-          {isMaisonProduct
-            ? "Catalogue preview"
-            : quantity > 0
-              ? `${quantity} available`
-              : "Currently unavailable"}
+          {quantity > 0
+            ? `${quantity} available`
+            : "Currently unavailable"}
         </p>
 
         <div className="product-card-actions">
@@ -98,11 +102,9 @@ function ClothingItem({ item, onAddToCart, onQuickView }) {
             disabled={!canAddToCart}
             onClick={() => onAddToCart(item)}
           >
-            {isMaisonProduct
-              ? "Coming Soon"
-              : quantity > 0
-                ? "Add to Cart +"
-                : "Out of Stock"}
+            {quantity > 0
+              ? "Add to Cart +"
+              : "Out of Stock"}
           </button>
         </div>
       </div>

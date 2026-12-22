@@ -537,3 +537,168 @@ def test_admin_can_restock_product_and_record_movement(client):
 
     finally:
         db.close()
+        
+def test_admin_can_create_size_and_restock_variant(client):
+    headers = get_admin_auth_headers(client)
+
+    product_response = client.post(
+        "/clothes",
+        headers=headers,
+        json={
+            "name": "Size Variant Test Shirt",
+            "brand": "PURE STYLE",
+            "color": "Black",
+            "size": None,
+            "quantity": 0,
+            "price": "1500.00",
+        },
+    )
+
+    assert product_response.status_code == 201
+    clothing_id = product_response.json()["clothing_id"]
+
+    variant_response = client.post(
+        f"/clothes/{clothing_id}/variants",
+        headers=headers,
+        json={"size": "S"},
+    )
+
+    assert variant_response.status_code == 201
+    assert variant_response.json()["size"] == "S"
+    assert variant_response.json()["quantity"] == 0
+
+    variant_id = variant_response.json()["variant_id"]
+
+    stock_response = client.post(
+        f"/clothes/{clothing_id}/variants/{variant_id}/inventory",
+        headers=headers,
+        json={
+            "quantity_change": 5,
+            "reason": "restock",
+            "notes": "Test size restock",
+        },
+    )
+
+    assert stock_response.status_code == 200
+    assert stock_response.json()["quantity_after"] == 5
+    assert stock_response.json()["size"] == "S"
+    
+def test_checkout_keeps_different_sizes_as_separate_order_items(client):
+    # Create an administrator.
+    admin_headers = get_admin_auth_headers(client)
+
+    # Create a product without a fixed size or product-level stock.
+    product_response = client.post(
+        "/clothes",
+        headers=admin_headers,
+        json={
+            "name": "Checkout Size Test Shirt",
+            "brand": "PURE STYLE",
+            "color": "Black",
+            "size": None,
+            "quantity": 0,
+            "price": "1500.00",
+        },
+    )
+
+    assert product_response.status_code == 201
+    clothing_id = product_response.json()["clothing_id"]
+
+    # Create S and M variants.
+    variants = {}
+
+    for size, stock in [("S", 5), ("M", 3)]:
+        variant_response = client.post(
+            f"/clothes/{clothing_id}/variants",
+            headers=admin_headers,
+            json={"size": size},
+        )
+
+        assert variant_response.status_code == 201
+        variant_id = variant_response.json()["variant_id"]
+        variants[size] = variant_id
+
+        # Restock each size separately.
+        stock_response = client.post(
+            f"/clothes/{clothing_id}/variants/{variant_id}/inventory",
+            headers=admin_headers,
+            json={
+                "quantity_change": stock,
+                "reason": "restock",
+                "notes": f"Initial stock for size {size}",
+            },
+        )
+
+        assert stock_response.status_code == 200
+
+    # Register and log in as a customer.
+    register_response = register_test_customer(
+        client,
+        email="sizecheckout@example.com",
+        password="CustomerPass123!",
+        name="Size Checkout Customer",
+        phone="0712345678",
+    )
+
+    assert register_response.status_code == 201
+
+    customer_headers = get_customer_auth_headers(
+        client,
+        email="sizecheckout@example.com",
+        password="CustomerPass123!",
+    )
+
+    # Order the same product in two different sizes.
+    checkout_response = client.post(
+        "/orders/checkout",
+        headers=customer_headers,
+        json={
+            "recipient_name": "Size Checkout Customer",
+            "delivery_phone": "0712345678",
+            "delivery_county": "Kiambu",
+            "delivery_town": "Thika",
+            "delivery_address": "Test Delivery Address",
+            "items": [
+                {
+                    "clothing_id": clothing_id,
+                    "variant_id": variants["S"],
+                    "selected_size": "S",
+                    "quantity": 2,
+                },
+                {
+                    "clothing_id": clothing_id,
+                    "variant_id": variants["M"],
+                    "selected_size": "M",
+                    "quantity": 1,
+                },
+            ],
+        },
+    )
+
+    assert checkout_response.status_code == 201
+
+    order = checkout_response.json()
+    assert len(order["items"]) == 2
+
+    ordered_sizes = {
+        item["selected_size"]: item
+        for item in order["items"]
+    }
+
+    assert ordered_sizes["S"]["quantity"] == 2
+    assert ordered_sizes["M"]["quantity"] == 1
+    assert ordered_sizes["S"]["variant_id"] == variants["S"]
+    assert ordered_sizes["M"]["variant_id"] == variants["M"]
+
+    # Verify that each size has its own remaining stock.
+    product_check = client.get(f"/clothes/{clothing_id}")
+
+    assert product_check.status_code == 200
+
+    remaining_stock = {
+        variant["size"]: variant["quantity"]
+        for variant in product_check.json()["variants"]
+    }
+
+    assert remaining_stock["S"] == 3
+    assert remaining_stock["M"] == 2
