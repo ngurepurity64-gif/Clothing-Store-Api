@@ -1,15 +1,21 @@
 
 function ClothingItem({ item, onAddToCart, onQuickView }) {
-  if (!item || typeof item !== "object") {
-    return null;
-  }
+  if (!item || typeof item !== "object") return null;
 
-  const name =
-    item.name || item.item_name || item.title || "Unnamed Item";
-
+  const name = item.name || item.item_name || item.title || "Unnamed Item";
   const price = Number(item.price);
-  const quantity = Number(item.quantity ?? 0);
   const clothingId = item.clothing_id ?? item.id;
+
+  const variants = Array.isArray(item.variants) ? item.variants : [];
+  const hasVariants = variants.length > 0;
+
+  const quantity = hasVariants
+    ? variants.reduce(
+        (total, variant) =>
+          total + Math.max(0, Number(variant.quantity) || 0),
+        0
+      )
+    : Math.max(0, Number(item.quantity) || 0);
 
   const imageMap = {
     "classic t-shirt": "/images/01-classic-tee.jpg",
@@ -24,25 +30,28 @@ function ClothingItem({ item, onAddToCart, onQuickView }) {
     "maxi skirt": "/images/featured-everyday.jpg",
   };
 
-  let image = "/images/featured-everyday.jpg";
-
-  if (item.image_url) {
-    const imagePath = String(item.image_url);
-
-    image = /^https?:\/\//i.test(imagePath)
-      ? imagePath
-      : `/${imagePath.replace(/^\/+/, "")}`;
-  } else {
-    image = imageMap[name.toLowerCase()] || image;
-  }
+  const image = item.image_url
+    ? /^https?:\/\//i.test(String(item.image_url))
+      ? String(item.image_url)
+      : `/${String(item.image_url).replace(/^\/+/, "")}`
+    : imageMap[name.trim().toLowerCase()] || "/images/featured-everyday.jpg";
 
   const canAddToCart =
     typeof onAddToCart === "function" &&
     clothingId != null &&
-    Number.isInteger(quantity) &&
-    quantity > 0 &&
     Number.isFinite(price) &&
-    price > 0;
+    price > 0 &&
+    quantity > 0;
+
+  const handleProductAction = () => {
+    if (!canAddToCart) return;
+
+    if (hasVariants) {
+      onQuickView?.(item);
+    } else {
+      onAddToCart(item);
+    }
+  };
 
   return (
     <article className="product-card">
@@ -53,37 +62,28 @@ function ClothingItem({ item, onAddToCart, onQuickView }) {
           loading="lazy"
           onError={(event) => {
             event.currentTarget.onerror = null;
-            event.currentTarget.src =
-              "/images/featured-everyday.jpg";
+            event.currentTarget.src = "/images/featured-everyday.jpg";
           }}
         />
-
-        <span className="product-tag">
-          {item.brand || "PURE STYLE"}
-        </span>
+        <span className="product-tag">PURE STYLE</span>
       </div>
 
       <div className="product-details">
         <h3>{name}</h3>
-
-        {item.brand && (
-          <p className="product-brand">{item.brand}</p>
-        )}
 
         {item.category && (
           <p className="product-brand">{item.category}</p>
         )}
 
         <p className="product-price">
-          KSh{" "}
-          {Number.isFinite(price)
-            ? price.toLocaleString("en-KE")
-            : "—"}
+          KSh {Number.isFinite(price) ? price.toLocaleString("en-KE") : "—"}
         </p>
 
         <p className="product-stock">
           {quantity > 0
-            ? `${quantity} available`
+            ? hasVariants
+              ? `${quantity} available across sizes`
+              : `${quantity} available`
             : "Currently unavailable"}
         </p>
 
@@ -100,11 +100,13 @@ function ClothingItem({ item, onAddToCart, onQuickView }) {
             type="button"
             className="product-button"
             disabled={!canAddToCart}
-            onClick={() => onAddToCart(item)}
+            onClick={handleProductAction}
           >
-            {quantity > 0
-              ? "Add to Cart +"
-              : "Out of Stock"}
+            {quantity <= 0
+              ? "Out of Stock"
+              : hasVariants
+                ? "Choose Size"
+                : "Add to Cart +"}
           </button>
         </div>
       </div>

@@ -468,7 +468,7 @@ const canAddSelectedItem =
 
               <div className="quick-view-details">
                 <span className="eyebrow">
-                  {selectedItem.brand || "PURE STYLE COLLECTION"}
+                 PURE STYLE COLLECTION
                 </span>
 
                 <h2 id="quick-view-title">
