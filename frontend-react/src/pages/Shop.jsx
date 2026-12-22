@@ -26,18 +26,39 @@ const legacyDepartments = {
   "wide-leg trousers": "Women",
 };
 
+
 const getDepartment = (product) => {
+  const savedDepartment = String(product.department || "").trim();
+
+  const validDepartments = [
+    "Men",
+    "Women",
+    "Kids",
+    "Bags",
+    "Shoes",
+    "Accessories",
+  ];
+
+  if (validDepartments.includes(savedDepartment)) {
+    return savedDepartment;
+  }
+
   const category = String(product.category || "").trim().toLowerCase();
 
-  if (category.includes("kids") || category.includes("children")) {
+  if (
+    category.includes("kids") ||
+    category.includes("children") ||
+    category.includes("boys") ||
+    category.includes("girls") ||
+    category.includes("baby") ||
+    category.includes("toddler")
+  ) {
     return "Kids";
   }
 
-  if (category.includes("handbag") || category.includes("bags")) {
-    return "Bags";
-  }
+  if (category.includes("bag")) return "Bags";
 
-  if (category.includes("footwear") || category.includes("shoes")) {
+  if (category.includes("shoe") || category.includes("footwear")) {
     return "Shoes";
   }
 
@@ -57,33 +78,42 @@ const getDepartment = (product) => {
     return "Women";
   }
 
-  const productName = String(product.name || "").trim().toLowerCase();
+  const legacyDepartments = {
+    "linen shirt": "Men",
+    "varsity jacket": "Men",
+    "polo shirt": "Men",
+    "classic t-shirt": "Men",
+    "knit sweater": "Men",
+    "classic hoodie": "Men",
+    "denim jacket": "Men",
+    "bodycon dress": "Women",
+    "maxi skirt": "Women",
+    "wide-leg trousers": "Women",
+  };
 
-  return legacyDepartments[productName] || "Unassigned";
+  const name = String(product.name || "").trim().toLowerCase();
+
+  return legacyDepartments[name] || "Unassigned";
 };
 
 const getProductType = (item) => {
-  const name = String(item.name || "").toLowerCase();
-  const category = String(item.category || "").toLowerCase();
-  const text = `${name} ${category}`;
+  const category = String(item.category || "").trim();
 
-  if (text.includes("t-shirt") || text.includes("tee")) return "T-Shirts";
-  if (text.includes("trouser") || text.includes("pant")) return "Trousers";
-  if (text.includes("skirt")) return "Skirts";
-  if (text.includes("dress")) return "Dresses";
-  if (text.includes("hoodie")) return "Hoodies";
-  if (text.includes("sweater") || text.includes("knitwear")) return "Knitwear";
-  if (text.includes("jacket") || text.includes("coat")) return "Jackets";
-  if (text.includes("shirt") || text.includes("blouse")) return "Shirts";
-  if (text.includes("shoe") || text.includes("footwear")) return "Shoes";
-  if (text.includes("bag") || text.includes("handbag")) return "Bags";
-  if (
-    text.includes("accessory") ||
-    text.includes("jewellery") ||
-    text.includes("jewelry")
-  ) {
-    return "Accessories";
-  }
+  // Use the actual database category whenever available.
+  if (category) return category;
+
+  const name = String(item.name || "").toLowerCase();
+
+  if (name.includes("t-shirt") || name.includes("tee")) return "T-Shirts";
+  if (name.includes("trouser") || name.includes("pant")) return "Trousers";
+  if (name.includes("skirt")) return "Skirts";
+  if (name.includes("dress")) return "Dresses";
+  if (name.includes("hoodie")) return "Hoodies";
+  if (name.includes("sweater") || name.includes("knit")) return "Knitwear";
+  if (name.includes("jacket") || name.includes("coat")) return "Jackets";
+  if (name.includes("shirt") || name.includes("blouse")) return "Shirts";
+  if (name.includes("shoe") || name.includes("heel")) return "Shoes";
+  if (name.includes("bag") || name.includes("tote")) return "Bags";
 
   return "Other";
 };
@@ -178,15 +208,17 @@ function Shop({ clothes = [], loading, onAddToCart, message }) {
 
     if (searchTerm) {
       products = products.filter((item) => {
-        const searchable = [
-          item.name,
-          item.brand,
-          item.color,
-          item.size,
-          item.category,
-          item.description,
-          getProductType(item),
-        ];
+       const searchable = [
+  item.name,
+  item.brand,
+  item.color,
+  item.size,
+  item.category,
+  item.department,
+  item.description,
+  getProductType(item),
+  ...(item.variants || []).map((variant) => variant.size),
+];
 
         return searchable
           .filter(Boolean)
@@ -239,15 +271,21 @@ function Shop({ clothes = [], loading, onAddToCart, message }) {
   setSelectedVariantId("");
 };
 
-const selectedVariants = (selectedItem?.variants || []).filter(
+
+const allSelectedVariants = Array.isArray(selectedItem?.variants)
+  ? selectedItem.variants
+  : [];
+
+const hasVariants = allSelectedVariants.length > 0;
+
+const selectedVariants = allSelectedVariants.filter(
   (variant) => variant.is_active !== false
 );
 
 const selectedVariant = selectedVariants.find(
-  (variant) => String(variant.variant_id) === selectedVariantId
+  (variant) =>
+    String(variant.variant_id) === selectedVariantId
 );
-
-const hasVariants = selectedVariants.length > 0;
 
 const selectedQuantity = hasVariants
   ? Number(selectedVariant?.quantity || 0)
@@ -256,12 +294,16 @@ const selectedQuantity = hasVariants
 const selectedPrice = Number(selectedItem?.price);
 
 const canAddSelectedItem =
-  selectedItem &&
-  (!hasVariants || Boolean(selectedVariant)) &&
-  selectedQuantity > 0 &&
+  Boolean(selectedItem) &&
+  (
+    hasVariants
+      ? Boolean(selectedVariant) && selectedQuantity > 0
+      : selectedQuantity > 0
+  ) &&
   Number.isFinite(selectedPrice) &&
   selectedPrice > 0 &&
   typeof onAddToCart === "function";
+
 
   return (
     <section className="collection-section" id="collection">

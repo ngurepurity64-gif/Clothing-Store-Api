@@ -9,8 +9,12 @@ function ClothingItem({ item, onAddToCart, onQuickView }) {
   const variants = Array.isArray(item.variants) ? item.variants : [];
   const hasVariants = variants.length > 0;
 
+  const activeVariants = variants.filter(
+    (variant) => variant.is_active !== false
+  );
+
   const quantity = hasVariants
-    ? variants.reduce(
+    ? activeVariants.reduce(
         (total, variant) =>
           total + Math.max(0, Number(variant.quantity) || 0),
         0
@@ -34,22 +38,21 @@ function ClothingItem({ item, onAddToCart, onQuickView }) {
     ? /^https?:\/\//i.test(String(item.image_url))
       ? String(item.image_url)
       : `/${String(item.image_url).replace(/^\/+/, "")}`
-    : imageMap[name.trim().toLowerCase()] || "/images/featured-everyday.jpg";
+    : imageMap[name.trim().toLowerCase()] ||
+      "/images/featured-everyday.jpg";
 
-  const canAddToCart =
-    typeof onAddToCart === "function" &&
+  const canOpenProduct =
     clothingId != null &&
     Number.isFinite(price) &&
-    price > 0 &&
-    quantity > 0;
+    price > 0;
 
   const handleProductAction = () => {
-    if (!canAddToCart) return;
+    if (!canOpenProduct || quantity <= 0) return;
 
     if (hasVariants) {
       onQuickView?.(item);
     } else {
-      onAddToCart(item);
+      onAddToCart?.(item);
     }
   };
 
@@ -65,6 +68,7 @@ function ClothingItem({ item, onAddToCart, onQuickView }) {
             event.currentTarget.src = "/images/featured-everyday.jpg";
           }}
         />
+
         <span className="product-tag">PURE STYLE</span>
       </div>
 
@@ -76,7 +80,9 @@ function ClothingItem({ item, onAddToCart, onQuickView }) {
         )}
 
         <p className="product-price">
-          KSh {Number.isFinite(price) ? price.toLocaleString("en-KE") : "—"}
+          KSh {Number.isFinite(price)
+            ? price.toLocaleString("en-KE")
+            : "—"}
         </p>
 
         <p className="product-stock">
@@ -99,7 +105,7 @@ function ClothingItem({ item, onAddToCart, onQuickView }) {
           <button
             type="button"
             className="product-button"
-            disabled={!canAddToCart}
+            disabled={!canOpenProduct || quantity <= 0}
             onClick={handleProductAction}
           >
             {quantity <= 0

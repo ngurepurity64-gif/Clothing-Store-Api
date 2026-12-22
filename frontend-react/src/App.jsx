@@ -276,11 +276,12 @@ function App() {
  
 function addToCart(product) {
   const clothingId = product.clothing_id ?? product.id;
-  const variantId = product.variant_id ?? null;
-  const selectedSize = product.selected_size ?? null;
+  const variants = Array.isArray(product.variants)
+    ? product.variants
+    : [];
 
-  const hasVariants =
-    Array.isArray(product.variants) && product.variants.length > 0;
+  const hasVariants = variants.length > 0;
+  const variantId = product.variant_id ?? null;
 
   if (!clothingId) {
     setMessage("Unable to add this item to your cart.");
@@ -293,7 +294,7 @@ function addToCart(product) {
   }
 
   const variant = hasVariants
-    ? product.variants.find(
+    ? variants.find(
         (item) =>
           Number(item.variant_id) === Number(variantId) &&
           item.is_active !== false
@@ -305,16 +306,21 @@ function addToCart(product) {
     return;
   }
 
-  const stock = Number(variant ? variant.quantity : product.quantity);
+  const selectedSize = variant?.size ?? product.size ?? null;
+  const stock = Number(
+    variant ? variant.quantity : product.quantity
+  );
 
-  if (!Number.isInteger(stock) || stock < 1) {
-    setMessage("This size is currently out of stock.");
+  if (!Number.isInteger(stock) || stock <= 0) {
+    setMessage("This item is currently out of stock.");
     return;
   }
 
-  const cartKey = `${clothingId}-${variantId ?? selectedSize ?? "default"}`;
+  const cartKey = `${clothingId}-${variantId ?? "default"}`;
 
-  const existing = cart.find((item) => item.cartKey === cartKey);
+  const existing = cart.find(
+    (item) => item.cartKey === cartKey
+  );
 
   if (existing && existing.cartQuantity >= stock) {
     setMessage("You have reached the available stock for this size.");
@@ -325,7 +331,11 @@ function addToCart(product) {
     setCart((currentCart) =>
       currentCart.map((item) =>
         item.cartKey === cartKey
-          ? { ...item, cartQuantity: item.cartQuantity + 1, quantity: stock }
+          ? {
+              ...item,
+              quantity: stock,
+              cartQuantity: item.cartQuantity + 1,
+            }
           : item
       )
     );
@@ -346,6 +356,7 @@ function addToCart(product) {
 
   setMessage(`${product.name || "Item"} added to your bag.`);
 }
+
 
 function updateCartQuantity(cartKey, newQuantity) {
   if (!Number.isInteger(newQuantity) || newQuantity < 1) return;
