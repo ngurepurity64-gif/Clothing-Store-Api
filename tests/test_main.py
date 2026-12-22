@@ -11,7 +11,14 @@ from sqlalchemy.pool import StaticPool
 
 from main import app
 from database import get_db
-from models import Base, Users, Clothes, InventoryMovements
+from models import (
+    Base,
+    Users,
+    Clothes,
+    InventoryMovements,
+    Orders,
+    MpesaPayments,
+)
 
 
 # Use a separate in-memory database for tests.
@@ -702,3 +709,259 @@ def test_checkout_keeps_different_sizes_as_separate_order_items(client):
 
     assert remaining_stock["S"] == 3
     assert remaining_stock["M"] == 2
+    
+def create_checkout_test_product(client):
+    admin_headers = get_admin_auth_headers(client)
+
+    product_response = client.post(
+        "/clothes",
+        headers=admin_headers,
+        json={
+            "name": "Guest Checkout Test Shirt",
+            "brand": "PURE STYLE",
+            "color": "Black",
+            "size": "M",
+            "quantity": 0,
+            "price": "1500.00",
+        },
+    )
+
+    assert product_response.status_code == 201
+
+    clothing_id = product_response.json()["clothing_id"]
+
+    stock_response = client.post(
+        f"/clothes/{clothing_id}/inventory",
+        headers=admin_headers,
+        json={
+            "quantity_change": 10,
+            "reason": "restock",
+            "notes": "Checkout test stock",
+        },
+    )
+
+    assert stock_response.status_code == 200
+
+    return clothing_id
+
+
+def test_guest_can_checkout_with_cash_on_delivery(client):
+    clothing_id = create_checkout_test_product(client)
+
+    response = client.post(
+        "/orders/checkout",
+        json={
+            "recipient_name": "Guest Customer",
+            "delivery_phone": "0712345678",
+            "delivery_county": "Kiambu",
+            "delivery_town": "Thika",
+            "delivery_address": "Test Delivery Address",
+            "payment_method": "Cash on Delivery",
+            "items": [
+                {
+                    "clothing_id": clothing_id,
+                    "quantity": 2,
+                }
+            ],
+        },
+    )
+
+    assert response.status_code == 201
+
+    order = response.json()
+
+    assert order["order_id"] is not None
+    assert order["payment_method"] == "Cash on Delivery"
+    assert order["payment_status"] == "Unpaid"
+    assert order["recipient_name"] == "Guest Customer"
+
+    # A guest receives a private tracking token.
+    assert order["guest_tracking_token"]
+    assert len(order["guest_tracking_token"]) >= 20
+
+    # Verify stock was reserved.
+    product_response = client.get(f"/clothes/{clothing_id}")
+
+    assert product_response.status_code == 200
+    assert product_response.json()["quantity"] == 8
+
+
+def test_guest_order_tracking_validates_tracking_token(client):
+    clothing_id = create_checkout_test_product(client)
+
+    checkout_response = client.post(
+        "/orders/checkout",
+        json={
+            "recipient_name": "Tracking Customer",
+            "delivery_phone": "0712345678",
+            "delivery_county": "Kiambu",
+            "delivery_town": "Thika",
+            "delivery_address": "Tracking Test Address",
+            "items": [
+                {
+                    "clothing_id": clothing_id,
+                    "quantity": 1,
+                }
+            ],
+        },
+    )
+
+    assert checkout_response.status_code == 201
+
+    order = checkout_response.json()
+
+    tracking_payload = {
+        "order_id": order["order_id"],
+        "tracking_token": order["guest_tracking_token"],
+    }
+
+    # Correct token retrieves the guest order.
+    valid_response = client.post(
+        "/orders/track-guest",
+        json=tracking_payload,
+    )
+
+    assert valid_response.status_code == 200
+    assert valid_response.json()["order_id"] == order["order_id"]
+
+    # Incorrect token must not retrieve the order.
+    invalid_response = client.post(
+        "/orders/track-guest",
+        json={
+            "order_id": order["order_id"],
+            "tracking_token": "invalid-tracking-token-123456",
+        },
+    )
+
+    assert invalid_response.status_code == 404
+
+
+def test_guest_mpesa_checkout_and_successful_callback(client, monkeypatch):
+    clothing_id = create_checkout_test_product(client)
+
+    # Simulate a successful Safaricom STK Push initiation.
+    # This does not contact Safaricom or send a real prompt.
+    def fake_initiate_stk_push(phone_number, amount, order_id):
+        assert phone_number == "254712345678"
+        assert amount == 1500
+
+        return {
+            "MerchantRequestID": "TEST-MERCHANT-123",
+            "CheckoutRequestID": "TEST-CHECKOUT-123",
+            "ResponseCode": "0",
+            "ResponseDescription": "Success",
+            "CustomerMessage": "Success. Request accepted.",
+        }
+
+    monkeypatch.setattr(
+        "routers.orders.initiate_stk_push",
+        fake_initiate_stk_push,
+    )
+
+    checkout_response = client.post(
+        "/orders/checkout",
+        json={
+            "recipient_name": "M-Pesa Test Customer",
+            "delivery_phone": "0712345678",
+            "delivery_county": "Kiambu",
+            "delivery_town": "Thika",
+            "delivery_address": "M-Pesa Test Address",
+            "payment_method": "M-Pesa",
+            "mpesa_phone": "0712345678",
+            "items": [
+                {
+                    "clothing_id": clothing_id,
+                    "quantity": 1,
+                }
+            ],
+        },
+    )
+
+    assert checkout_response.status_code == 201
+
+    order = checkout_response.json()
+
+    assert order["payment_method"] == "M-Pesa"
+    assert order["payment_status"] == "Unpaid"
+
+    # STK acceptance does not mean payment has been completed.
+    assert order["mpesa_checkout_request_id"] == "TEST-CHECKOUT-123"
+
+    db = TestingSessionLocal()
+
+    try:
+        payment = db.query(MpesaPayments).filter(
+            MpesaPayments.order_id == order["order_id"]
+        ).first()
+
+        assert payment is not None
+        assert payment.checkout_request_id == "TEST-CHECKOUT-123"
+
+    finally:
+        db.close()
+
+    def fake_query_stk_push(checkout_request_id):
+        assert checkout_request_id == "TEST-CHECKOUT-123"
+
+        return {
+            "ResponseCode": "0",
+            "ResultCode": "0",
+            "ResultDesc": "The service request is processed successfully.",
+        }
+
+    monkeypatch.setattr(
+        "routers.orders.query_stk_push",
+        fake_query_stk_push,
+    )
+    # Simulate the successful Safaricom callback.
+    callback_response = client.post(
+        "/mpesa/callback",
+        json={
+            "Body": {
+                "stkCallback": {
+                    "MerchantRequestID": "TEST-MERCHANT-123",
+                    "CheckoutRequestID": "TEST-CHECKOUT-123",
+                    "ResultCode": 0,
+                    "ResultDesc": "The service request is processed successfully.",
+                    "CallbackMetadata": {
+                        "Item": [
+                            {"Name": "Amount", "Value": 1500},
+                            {
+                                "Name": "MpesaReceiptNumber",
+                                "Value": "TEST123456",
+                            },
+                            {
+                                "Name": "TransactionDate",
+                                "Value": 20261222150000,
+                            },
+                            {
+                                "Name": "PhoneNumber",
+                                "Value": 254712345678,
+                            },
+                        ]
+                    },
+                }
+            }
+        },
+    )
+
+    assert callback_response.status_code == 200
+
+    db = TestingSessionLocal()
+
+    try:
+        saved_order = db.query(Orders).filter(
+            Orders.order_id == order["order_id"]
+        ).first()
+
+        saved_payment = db.query(MpesaPayments).filter(
+            MpesaPayments.order_id == order["order_id"]
+        ).first()
+
+        assert saved_order.payment_status == "Paid"
+        assert saved_order.payment_confirmed_at is not None
+        assert saved_payment.status == "Paid"
+        assert saved_payment.mpesa_receipt_number == "TEST123456"
+
+    finally:
+        db.close()

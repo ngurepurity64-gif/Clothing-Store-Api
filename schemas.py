@@ -1,6 +1,8 @@
 
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Literal
+from pydantic import model_validator
 
 from pydantic import (
     BaseModel,
@@ -124,15 +126,41 @@ class CheckoutCreate(BaseModel):
     delivery_town: str = Field(min_length=2, max_length=100)
     delivery_address: str = Field(min_length=3, max_length=255)
     delivery_instructions: str | None = Field(default=None, max_length=500)
-
-    promotion_code: str | None = Field(
-        default=None,
-        min_length=2,
-        max_length=50
-    )
-
+    promotion_code: str | None = Field(default=None, min_length=2, max_length=50)
+    payment_method: Literal["Cash on Delivery", "M-Pesa"] = "Cash on Delivery"
+    mpesa_phone: str | None = Field(default=None, max_length=20)
     items: list[CheckoutItemCreate] = Field(min_length=1)
 
+    @model_validator(mode="after")
+    def validate_payment_details(self):
+        if self.payment_method == "M-Pesa":
+            if not self.mpesa_phone:
+                raise ValueError("An M-Pesa phone number is required.")
+
+            phone = self.mpesa_phone.strip().replace(" ", "").replace("-", "")
+
+            if phone.startswith("+"):
+                phone = phone[1:]
+
+            if phone.startswith("0") and len(phone) == 10:
+                phone = "254" + phone[1:]
+
+            if (
+                len(phone) != 12
+                or not phone.startswith("254")
+                or not phone[3:].isdigit()
+                or phone[3] not in ("1", "7")
+            ):
+                raise ValueError(
+                    "Enter a valid Kenyan M-Pesa number, e.g. 0712345678."
+                )
+
+            self.mpesa_phone = phone
+
+        else:
+            self.mpesa_phone = None
+
+        return self
 
 class OrderItemResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -164,6 +192,9 @@ class OrderResponse(BaseModel):
     delivery_town: str | None = None
     delivery_address: str | None = None
     delivery_instructions: str | None = None
+    guest_tracking_token: str | None = None
+    mpesa_checkout_request_id: str | None = None
+    checkout_message: str | None = None
 
     order_total: Decimal
     items: list[OrderItemResponse]
@@ -185,8 +216,11 @@ class UserResponse(BaseModel):
 
     id: int
     email: EmailStr
-    role: str
-
+    role: str 
+    
+class GuestOrderTrackingRequest(BaseModel):
+    order_id: int = Field(gt=0)
+    tracking_token: str = Field(min_length=20, max_length=100)
 
 # =========================
 # SPECIAL CLOTHING REQUESTS

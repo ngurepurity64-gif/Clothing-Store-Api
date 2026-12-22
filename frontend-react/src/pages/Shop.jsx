@@ -575,15 +575,19 @@ const canAddSelectedItem =
     </p>
   )}
 
-  <p>
-    <strong>Availability:</strong>{" "}
-    {hasVariants
-      ? selectedVariant
+  
+    <p>
+  <strong>Availability:</strong>{" "}
+  {hasVariants
+    ? selectedVariants.length === 0
+      ? "Currently unavailable"
+      : selectedVariant
         ? `${selectedQuantity} pieces available`
         : "Choose a size to check availability"
-      : selectedQuantity > 0
-        ? `${selectedQuantity} pieces available`
-        : "Out of stock"}
+    : selectedQuantity > 0
+      ? `${selectedQuantity} pieces available`
+      : "Out of stock"}
+
   </p>
 </div>
 

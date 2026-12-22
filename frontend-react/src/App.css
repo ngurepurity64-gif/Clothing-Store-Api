@@ -1809,3 +1809,144 @@ select:focus-visible {
     flex-wrap: wrap;
   }
 }
+/* =========================================
+   PURE STYLE — PREMIUM SHARED NAVIGATION
+========================================= */
+
+.header {
+  position: sticky;
+  top: 0;
+  min-height: 82px;
+  padding: 16px 6%;
+  background: rgba(12, 9, 22, .96);
+  border-bottom: 1px solid rgba(205, 173, 245, .16);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.header .brand-name {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 25px;
+  letter-spacing: 2px;
+}
+
+.header .brand-name span {
+  color: #c49af0;
+}
+
+.header nav {
+  gap: 25px;
+}
+
+.header nav a {
+  position: relative;
+  color: #d0c4dc;
+  font-size: 11px;
+  letter-spacing: .5px;
+  transition: color .25s ease;
+}
+
+.header nav a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 100%;
+  bottom: -7px;
+  height: 1px;
+  background: #c49af0;
+  transition: right .25s ease;
+}
+
+.header nav a:hover {
+  color: white;
+}
+
+.header nav a:hover::after {
+  right: 0;
+}
+
+.header .nav-button {
+  border: 1px solid #b58cde;
+  border-radius: 2px;
+  padding: 13px 19px;
+  color: #f0e3ff;
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.header .nav-button:hover {
+  background: #8d55d8;
+  border-color: #8d55d8;
+}
+
+.footer {
+  padding: 65px 8% 35px;
+  background: #080610;
+  border-top: 1px solid rgba(205,173,245,.16);
+}
+
+.footer .brand-name {
+  font-family: "Playfair Display", Georgia, serif;
+  letter-spacing: 2px;
+}
+
+.footer .brand-name span {
+  color: #c49af0;
+}
+
+.footer p {
+  color: #b7a9c5;
+  line-height: 1.8;
+}
+
+.footer-socials h3 {
+  color: #e4d3f6;
+  font-family: "Playfair Display", Georgia, serif;
+  font-weight: 500;
+}
+
+.social-links a {
+  color: #bda1da;
+}
+
+.social-links a:hover {
+  color: white;
+}
+
+.footer small {
+  display: block;
+  margin-top: 35px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(205,173,245,.12);
+  color: #82768e;
+}
+
+@media (max-width: 750px) {
+  .header {
+    position: relative;
+    padding: 17px 5%;
+  }
+
+  .header nav {
+    order: 3;
+    width: 100%;
+    justify-content: flex-start;
+    gap: 23px;
+    padding: 12px 0 5px;
+    scrollbar-width: none;
+  }
+
+  .header nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .header nav a {
+    white-space: nowrap;
+  }
+
+  .header .nav-button {
+    padding: 11px 13px;
+    font-size: 9px;
+  }
+}

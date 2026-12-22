@@ -124,8 +124,13 @@ class Orders(Base):
         default="Unpaid",
         server_default="Unpaid"
     )
-
     payment_confirmed_at = Column(DateTime(timezone=True), nullable=True)
+
+    guest_tracking_token_hash = Column(
+        String(64),
+        nullable=True,
+        unique=True
+    )
 
     recipient_name = Column(String(100), nullable=True)
     delivery_phone = Column(String(20), nullable=True)
@@ -152,8 +157,75 @@ class Orders(Base):
 
     customer = relationship("Customers", back_populates="orders")
     items = relationship("OrderItems", back_populates="order")
+    mpesa_payments = relationship(
+    "MpesaPayments",
+    back_populates="order"
+)
 
+# M-Pesa payment transactions
+class MpesaPayments(Base):
+    __tablename__ = "mpesa_payments"
+    __table_args__ = (
+        UniqueConstraint(
+            "mpesa_receipt_number",
+            name="uq_mpesa_payments_receipt_number",
+        ),
+    )
+    payment_id = Column(
+        Integer,
+        Identity(always=True),
+        primary_key=True
+    )
 
+    order_id = Column(
+        Integer,
+        ForeignKey("orders.order_id"),
+        nullable=False
+    )
+
+    merchant_request_id = Column(String(100), nullable=True)
+
+    checkout_request_id = Column(
+        String(100),
+        nullable=True,
+        unique=True
+    )
+
+    phone_number = Column(String(20), nullable=False)
+
+    amount = Column(Numeric(10, 2), nullable=False)
+
+    status = Column(
+        String(20),
+        nullable=False,
+        default="Initiated",
+        server_default="Initiated"
+    )
+
+    result_code = Column(String(20), nullable=True)
+    result_description = Column(String(500), nullable=True)
+    mpesa_receipt_number = Column(String(50), nullable=True)
+
+    transaction_date = Column(DateTime(timezone=True), nullable=True)
+    callback_received_at = Column(DateTime(timezone=True), nullable=True)
+
+    created_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc)
+    )
+
+    updated_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc)
+    )
+
+    order = relationship(
+        "Orders",
+        back_populates="mpesa_payments"
+    )
 # Order items
 class OrderItems(Base):
     __tablename__ = "order_items"

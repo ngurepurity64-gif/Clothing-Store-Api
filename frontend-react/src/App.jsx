@@ -550,21 +550,15 @@ useEffect(() => {
     setUser(null);
     setMessage("You have logged out.");
   }
+
 async function handleCheckout(checkoutData) {
   const token = getToken();
-
-  if (!token) {
-    navigate("/account", {
-      state: { returnTo: "/checkout" },
-    });
-    return;
-  }
 
   const response = await fetch(`${API_BASE_URL}/orders/checkout`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      ...getAuthHeaders(),
+      ...(token ? getAuthHeaders() : {}),
     },
     body: JSON.stringify(checkoutData),
   });
@@ -577,26 +571,52 @@ async function handleCheckout(checkoutData) {
     );
   }
 
+  // Save guest tracking details for this browser session.
+  if (result.guest_tracking_token) {
+    sessionStorage.setItem(
+      "pure_style_guest_tracking_token",
+      result.guest_tracking_token
+    );
+
+    sessionStorage.setItem(
+      "pure_style_guest_order_id",
+      String(result.order_id)
+    );
+  }
+
   // Clear the cart only after the backend confirms the order.
   setCart([]);
   localStorage.removeItem("pure_style_cart");
 
- setMessage(
-  `Order #${result.order_id} placed successfully! Payment is due on delivery.`
-);
+  // Show the correct payment message.
+  const confirmationMessage =
+    result.checkout_message ||
+    (result.payment_method === "M-Pesa"
+      ? `Order #${result.order_id} created. Check your phone for the M-Pesa payment prompt. Your payment is awaiting confirmation.`
+      : `Order #${result.order_id} placed successfully! Payment is due on delivery.`);
 
-// Refresh stock and customer order information.
-await loadClothes();
-await loadCustomerOrders();
+  setMessage(confirmationMessage);
 
-// Display the order confirmation.
-navigate("/order-confirmation", {
-  replace: true,
-  state: { order: result },
-});
+  // Display the order confirmation.
+  navigate("/order-confirmation", {
+    replace: true,
+    state: { order: result },
+  });
 
-return result;
+  // Refresh products and, for registered customers, their order history.
+  try {
+    await loadClothes();
+
+    if (token) {
+      await loadCustomerOrders();
+    }
+  } catch (error) {
+    console.error("Could not refresh store information:", error);
+  }
+
+  return result;
 }
+
   async function startOrder(clothingId) {
     if (!user) {
       setMessage("Please log in to place your order.");
@@ -751,27 +771,38 @@ return result;
         </div>
       </div>
 
-      <header className="header">
-        <Link className="brand-name" to="/">
-          PURE <span>STYLE</span>
-        </Link>
+    <header className="header">
+  <Link className="brand-name" to="/">
+    PURE <span>STYLE</span>
+  </Link>
 
-        <nav>
-          <Link to="/">Home</Link>
-          <Link to="/shop">Collection</Link>
-          <Link to="/cart">Cart ({cartCount})</Link>
-          <Link to="/account">My Account</Link>
-          {isAdmin && <Link to="/admin">Admin Dashboard</Link>}
-        </nav>
+  <nav>
+    <Link to="/">Home</Link>
+    <Link to="/#new-arrivals">New Arrivals</Link>
+    <Link to="/shop">Collection</Link>
+    <Link to="/cart">Bag ({cartCount})</Link>
+    <Link to="/account">My Account</Link>
+    {isAdmin && <Link to="/admin">Admin</Link>}
+  </nav>
 
-        <Link className="nav-button" to="/shop">
-          Explore Styles
-        </Link>
-      </header>
+  <Link className="nav-button" to="/shop">
+    Explore Styles ↗
+  </Link>
+</header>
 
       <main>
         <Routes>
-          <Route path="/" element={<Home />} />
+        <Route
+  path="/"
+  element={
+    <Home
+      clothes={clothes}
+      loading={loading}
+      onAddToCart={addToCart}
+      message={message}
+    />
+  }
+/>
 
           <Route
             path="/shop"

@@ -1,14 +1,30 @@
 
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 
 function formatPrice(value) {
   return `KSh ${Number(value || 0).toLocaleString("en-KE")}`;
 }
 
-function Checkout({ cart, user, onPlaceOrder, message }) {
-  const navigate = useNavigate();
+function normalizeKenyanPhone(value) {
+  let phone = value.trim().replace(/[\s-]/g, "");
 
+  if (phone.startsWith("+")) {
+    phone = phone.slice(1);
+  }
+
+  if (phone.startsWith("0") && phone.length === 10) {
+    phone = `254${phone.slice(1)}`;
+  }
+
+  return phone;
+}
+
+function isValidKenyanPhone(phone) {
+  return /^254[17]\d{8}$/.test(phone);
+}
+
+function Checkout({ cart, user, onPlaceOrder, message }) {
   const [delivery, setDelivery] = useState({
     recipient_name: "",
     delivery_phone: "",
@@ -18,6 +34,8 @@ function Checkout({ cart, user, onPlaceOrder, message }) {
     delivery_instructions: "",
   });
 
+  const [paymentMethod, setPaymentMethod] = useState("Cash on Delivery");
+  const [mpesaPhone, setMpesaPhone] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
@@ -45,21 +63,34 @@ function Checkout({ cart, user, onPlaceOrder, message }) {
     event.preventDefault();
     setError("");
 
-    if (!user) {
-      navigate("/account", {
-        state: { returnTo: "/checkout" },
-      });
-      return;
-    }
-
-    if (user.role !== "customer") {
+    if (user && user.role !== "customer") {
       setError("Only customer accounts can place orders.");
       return;
     }
 
-    if (cart.length === 0) {
+    if (!cart.length) {
       setError("Your shopping cart is empty.");
       return;
+    }
+
+    let normalizedMpesaPhone = null;
+
+    if (paymentMethod === "M-Pesa") {
+      normalizedMpesaPhone = normalizeKenyanPhone(mpesaPhone);
+
+      if (!isValidKenyanPhone(normalizedMpesaPhone)) {
+        setError(
+          "Enter a valid Kenyan M-Pesa number, for example 0712345678."
+        );
+        return;
+      }
+
+      if (total < 1 || !Number.isInteger(total)) {
+        setError(
+          "M-Pesa payments require a total of at least KSh 1 in whole shillings."
+        );
+        return;
+      }
     }
 
     setSubmitting(true);
@@ -67,12 +98,14 @@ function Checkout({ cart, user, onPlaceOrder, message }) {
     try {
       await onPlaceOrder({
         ...delivery,
-      items: cart.map((item) => ({
-  clothing_id: item.clothing_id,
-  quantity: item.cartQuantity,
-  variant_id: item.variant_id ?? null,
-  selected_size: item.selected_size ?? null,
-})),
+        payment_method: paymentMethod,
+        mpesa_phone: normalizedMpesaPhone,
+        items: cart.map((item) => ({
+          clothing_id: item.clothing_id,
+          quantity: item.cartQuantity,
+          variant_id: item.variant_id ?? null,
+          selected_size: item.selected_size ?? null,
+        })),
       });
     } catch (err) {
       setError(err.message || "Unable to complete your order.");
@@ -95,38 +128,17 @@ function Checkout({ cart, user, onPlaceOrder, message }) {
     );
   }
 
-  if (!user) {
-    return (
-      <section className="checkout-section">
-        <div className="content-card checkout-login">
-          <span className="eyebrow">ALMOST THERE</span>
-          <h2>Login to complete your order</h2>
-          <p>
-            You can browse and add products to your cart as a guest.
-            Please log in with your customer account to place your order.
-          </p>
-          <button
-            type="button"
-            className="form-button"
-            onClick={() =>
-              navigate("/account", {
-                state: { returnTo: "/checkout" },
-              })
-            }
-          >
-            Login to Continue
-          </button>
-        </div>
-      </section>
-    );
-  }
-
   return (
     <section className="checkout-section">
       <div className="section-heading">
         <span className="eyebrow">PURE STYLE</span>
         <h2>Secure Checkout</h2>
-        <p>Complete your delivery details and review your order.</p>
+        <p>
+          Complete your delivery details and review your order.
+          {user
+            ? " Your customer account will be linked to this order."
+            : " You can place your order without creating an account."}
+        </p>
       </div>
 
       {(error || message) && (
@@ -230,25 +242,76 @@ function Checkout({ cart, user, onPlaceOrder, message }) {
 
           <div className="checkout-payment">
             <span className="eyebrow">PAYMENT METHOD</span>
-            <div className="payment-method-card">
+
+            <label className="payment-method-card">
               <div>
                 <strong>Cash on Delivery</strong>
                 <p>Pay when your order is delivered.</p>
               </div>
-              <span className="payment-check">✓</span>
-            </div>
+
+              <input
+                type="radio"
+                name="payment_method"
+                value="Cash on Delivery"
+                checked={paymentMethod === "Cash on Delivery"}
+                onChange={(event) =>
+                  setPaymentMethod(event.target.value)
+                }
+              />
+            </label>
+
+            <label className="payment-method-card">
+              <div>
+                <strong>M-Pesa</strong>
+                <p>Receive a payment prompt on your phone.</p>
+              </div>
+
+              <input
+                type="radio"
+                name="payment_method"
+                value="M-Pesa"
+                checked={paymentMethod === "M-Pesa"}
+                onChange={(event) =>
+                  setPaymentMethod(event.target.value)
+                }
+              />
+            </label>
+
+            {paymentMethod === "M-Pesa" && (
+              <label className="checkout-full-width">
+                M-Pesa Phone Number
+                <input
+                  type="tel"
+                  value={mpesaPhone}
+                  onChange={(event) => setMpesaPhone(event.target.value)}
+                  placeholder="e.g. 0712345678"
+                  autoComplete="tel"
+                  required
+                />
+                <small>
+                  Enter the number that should receive the M-Pesa payment
+                  prompt. It can be different from your delivery number.
+                </small>
+              </label>
+            )}
           </div>
 
           <button
             type="submit"
             className="form-button checkout-submit"
-            disabled={submitting || user.role !== "customer"}
+            disabled={submitting || (user && user.role !== "customer")}
           >
-            {submitting ? "Placing Order..." : "Confirm Order"}
+            {submitting
+              ? "Submitting Order..."
+              : paymentMethod === "M-Pesa"
+                ? "Place Order & Request Payment"
+                : "Confirm Order"}
           </button>
 
           <p className="checkout-note">
-            Your order will be submitted using the delivery information above.
+            {paymentMethod === "M-Pesa"
+              ? "Your order will remain unpaid until Safaricom confirms the payment."
+              : "Your order will be submitted using the delivery information above."}
           </p>
         </form>
 
@@ -257,30 +320,30 @@ function Checkout({ cart, user, onPlaceOrder, message }) {
           <h3>Order Summary</h3>
 
           <div className="checkout-products">
-            {cart.map((item) => 
- <div
-  className="checkout-product"
-  key={`${item.clothing_id}-${item.variant_id ?? item.selected_size ?? "default"}`}
->
-  <div>
-    <strong>{item.name}</strong>
+            {cart.map((item) => (
+              <div
+                className="checkout-product"
+                key={`${item.clothing_id}-${item.variant_id ?? item.selected_size ?? "default"}`}
+              >
+                <div>
+                  <strong>{item.name}</strong>
 
-    {item.selected_size && (
-      <p>Size: {item.selected_size}</p>
-    )}
+                  {item.selected_size && (
+                    <p>Size: {item.selected_size}</p>
+                  )}
 
-    <p>Quantity: {item.cartQuantity}</p>
-  </div>
+                  <p>Quantity: {item.cartQuantity}</p>
+                </div>
 
-  <strong>
-    {formatPrice(
-      Number(item.price) * item.cartQuantity
-    )}
-  </strong>
-</div>
-            )}
-            </div>
-         
+                <strong>
+                  {formatPrice(
+                    Number(item.price) * item.cartQuantity
+                  )}
+                </strong>
+              </div>
+            ))}
+          </div>
+
           <div className="cart-summary-row">
             <span>Total items</span>
             <span>{itemCount}</span>
@@ -288,7 +351,7 @@ function Checkout({ cart, user, onPlaceOrder, message }) {
 
           <div className="cart-summary-row">
             <span>Payment</span>
-            <span>Cash on Delivery</span>
+            <span>{paymentMethod}</span>
           </div>
 
           <div className="cart-summary-row cart-total">
